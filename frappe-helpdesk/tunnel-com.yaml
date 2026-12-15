@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frappe-tunnel-com
+  namespace: frappe-helpdesk
+data:
+  config.yaml: |
+    tunnel: 37d1c393-1794-47c6-8b1b-44d56a22c80f
+    credentials-file: /etc/cloudflared/credentials/credentials.json
+    ingress:
+      - hostname: frappe.yashbhangale.com
+        service: http://helpdesk.frappe-helpdesk.svc.cluster.local:8080
+      - service: http_status:404
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frappe-tunnel-com
+  namespace: frappe-helpdesk
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: frappe-tunnel-com
+  template:
+    metadata:
+      labels:
+        app: frappe-tunnel-com
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: cloudflared
+        image: cloudflare/cloudflared:2026.10.7
+        args:
+        - tunnel
+        - --no-autoupdate
+        - --config
+        - /etc/cloudflared/config/config.yaml
+        - --metrics
+        - 0.0.0.0:9090
+        - run
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+            ephemeral-storage: 512Mi
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 9090
+        volumeMounts:
+        - name: config
+          mountPath: /etc/cloudflared/config
+          readOnly: true
+        - name: credentials
+          mountPath: /etc/cloudflared/credentials
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: frappe-tunnel-com
+      - name: credentials
+        secret:
+          secretName: frappe-tunnel-com-credentials
