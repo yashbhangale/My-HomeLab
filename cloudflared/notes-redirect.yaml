@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-redirect
+  namespace: cloudflared
+data:
+  config.yaml: |
+    tunnel: 479c9308-941f-4fea-b7a5-47d3072e0528
+    credentials-file: /etc/cloudflared/credentials/credentials.json
+    ingress:
+      - hostname: notes.yashbhangale.site
+        service: http://127.0.0.1:8080
+      - service: http_status:404
+  default.conf: |
+    server {
+      listen 8080;
+      location = /healthz { return 204; }
+      location / { return 301 https://notes.yashbhangale.com$request_uri; }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-redirect
+  namespace: cloudflared
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: notes-redirect
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: notes-redirect
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - args:
+        - tunnel
+        - --no-autoupdate
+        - --config
+        - /etc/cloudflared/config/config.yaml
+        - --metrics
+        - 0.0.0.0:9090
+        - run
+        image: cloudflare/cloudflared:2026.10.7
+        name: cloudflared
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 9090
+        resources:
+          limits:
+            cpu: 200m
+            ephemeral-storage: 512Mi
+            memory: 128Mi
+          requests:
+            cpu: 25m
+            ephemeral-storage: 64Mi
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+        volumeMounts:
+        - mountPath: /etc/cloudflared/config
+          name: config
+          readOnly: true
+        - mountPath: /etc/cloudflared/credentials
+          name: credentials
+          readOnly: true
+      - name: redirect
+        image: nginx:1.28-alpine
+        args:
+        - nginx
+        - -g
+        - daemon off;
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/conf.d
+          readOnly: true
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+      - configMap:
+          name: notes-redirect
+        name: config
+      - name: credentials
+        secret:
+          secretName: notes-redirect-credentials
