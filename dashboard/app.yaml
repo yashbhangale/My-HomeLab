@@ -97,7 +97,7 @@ spec:
   template:
     metadata:
       annotations:
-        dashboard.homelab/config-revision: "8cd5431146bb9d5c"
+        dashboard.homelab/config-revision: "3fa8a00e09fcf5ad"
       labels: {app: homepage}
     spec:
       nodeSelector: {kubernetes.io/hostname: boii}

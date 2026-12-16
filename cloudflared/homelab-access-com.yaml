@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homelab-access-com
+  namespace: cloudflared
+data:
+  config.yaml: |
+    tunnel: e29c008d-0b2a-471f-9dc9-9114639ce5b7
+    credentials-file: /etc/cloudflared/credentials/credentials.json
+    ingress:
+      - hostname: ssh.yashbhangale.com
+        service: http://wetty.wetty.svc.cluster.local:3000
+      - hostname: passwords.yashbhangale.com
+        service: http://vaultwarden.passwords.svc.cluster.local:80
+        originRequest:
+          httpHostHeader: passwords.yashbhangale.site
+      - service: http_status:404
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homelab-access-com
+  namespace: cloudflared
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: homelab-access-com
+  template:
+    metadata:
+      labels:
+        app: homelab-access-com
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: cloudflared
+        image: cloudflare/cloudflared:2026.10.7
+        args:
+        - tunnel
+        - --no-autoupdate
+        - --config
+        - /etc/cloudflared/config/config.yaml
+        - --metrics
+        - 0.0.0.0:9090
+        - run
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+            ephemeral-storage: 512Mi
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 9090
+        volumeMounts:
+        - name: config
+          mountPath: /etc/cloudflared/config
+          readOnly: true
+        - name: credentials
+          mountPath: /etc/cloudflared/credentials
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: homelab-access-com
+      - name: credentials
+        secret:
+          secretName: homelab-access-com-credentials
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: vaultwarden-com-ingress
+  namespace: passwords
+spec:
+  podSelector:
+    matchLabels:
+      app: vaultwarden
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflared
+          podSelector:
+            matchLabels:
+              app: homelab-access-com
+      ports:
+        - port: 8081
+          protocol: TCP

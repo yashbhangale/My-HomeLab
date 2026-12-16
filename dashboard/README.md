@@ -1,7 +1,7 @@
 # Homelab dashboard
 
-- **Homepage:** https://dashboard.yashbhangale.site
-- **Gatus uptime history:** https://status.yashbhangale.site
+- **Homepage:** https://dashboard.yashbhangale.com
+- **Gatus uptime history:** https://status.yashbhangale.com
 - **Login:** `/home/yash/.local/share/homelab-dashboard/login.txt` (owner-only, outside Git).
 
 Homepage v2.7.0 provides the application launcher and Kubernetes resource status.

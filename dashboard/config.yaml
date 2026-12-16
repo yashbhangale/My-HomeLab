@@ -72,10 +72,10 @@ data:
     \ count(ALERTS{alertstate=\"firing\",alertname!=\"Watchdog\"}) or vector(0)\n\
     \          format:\n            type: number\n            options:\n         \
     \     maximumFractionDigits: 1\n- Media & downloads:\n  - Jellyfin:\n      icon:\
-    \ jellyfin.svg\n      href: https://jellyfin.yashbhangale.site\n      description:\
+    \ jellyfin.svg\n      href: https://jellyfin.yashbhangale.com\n      description:\
     \ Movies, music & your media library\n      namespace: jellyfin\n      app: jellyfin\n\
     \      podSelector: app=jellyfin\n      showStats: true\n      siteMonitor: http://jellyfin.jellyfin:8096\n\
-    \  - Kavita:\n      icon: kavita.svg\n      href: https://kavita.yashbhangale.site\n\
+    \  - Kavita:\n      icon: kavita.svg\n      href: https://kavita.yashbhangale.com\n\
     \      description: Books, comics & reading\n      namespace: kavita\n      app:\
     \ kavita\n      podSelector: app=kavita\n      showStats: true\n      siteMonitor:\
     \ http://kavita.kavita:5000\n  - qBittorrent:\n      icon: qbittorrent.svg\n \
@@ -97,17 +97,17 @@ data:
     \ archive & OCR\n      namespace: paperless\n      app: paperless\n      podSelector:\
     \ app=paperless\n      showStats: true\n      siteMonitor: http://paperless.paperless:8000\n\
     - Apps & workspaces:\n  - Open WebUI:\n      icon: open-webui.svg\n      href:\
-    \ https://openui.yashbhangale.site\n      description: Local models & AI conversations\n\
+    \ https://openui.yashbhangale.com\n      description: Local models & AI conversations\n\
     \      namespace: openwebui\n      app: openwebui\n      podSelector: ''\n   \
     \   showStats: true\n      siteMonitor: http://openwebui-open-webui.openwebui:80\n\
-    \  - Home Assistant:\n      icon: home-assistant.svg\n      href: https://ha.yashbhangale.site\n\
+    \  - Home Assistant:\n      icon: home-assistant.svg\n      href: https://ha.yashbhangale.com\n\
     \      description: Home automation & devices\n      namespace: homeassistant\n\
     \      app: homeassistant\n      podSelector: app=homeassistant\n      showStats:\
     \ true\n      siteMonitor: http://homeassistant.homeassistant:8123\n  - Kasm:\n\
     \      icon: kasm.svg\n      href: https://kasm.yashbhangale.site\n      description:\
     \ Your browser-based desktop\n      namespace: kasm\n      app: kasm\n      podSelector:\
     \ app=kasm\n      showStats: true\n  - Browser terminal:\n      icon: terminal.svg\n\
-    \      href: https://ssh.yashbhangale.site\n      description: SSH terminal in\
+    \      href: https://ssh.yashbhangale.com\n      description: SSH terminal in\
     \ your browser\n      namespace: wetty\n      app: wetty\n      podSelector: app=wetty\n\
     \      showStats: true\n      siteMonitor: http://wetty.wetty:3000\n  - Supabase:\n\
     \      icon: supabase.svg\n      href: https://sb.yashbhangale.site\n      description:\
@@ -117,7 +117,7 @@ data:
     \      description: Encrypted service logins & secure notes\n      namespace:\
     \ passwords\n      app: passwords\n      podSelector: app=vaultwarden\n      showStats:\
     \ true\n      siteMonitor: http://vaultwarden.passwords:80/alive\n  - Uptime history:\n\
-    \      icon: gatus.svg\n      href: https://status.yashbhangale.site\n      description:\
+    \      icon: gatus.svg\n      href: https://status.yashbhangale.com\n      description:\
     \ Availability, latency & persistent check history\n      widget:\n        type:\
     \ gatus\n        url: http://127.0.0.1:8081\n  - Argo CD:\n      icon: argo-cd.svg\n\
     \      href: https://argocd.yashbhangale.site\n      description: GitOps deployments\

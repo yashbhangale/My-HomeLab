@@ -30,7 +30,8 @@ APPS = [
 ]
 def app(a):
     name, ns, sub, icon, desc, origin, selector = a
-    d = {'icon': icon, 'href': f'https://{sub}.yashbhangale.site', 'description': desc, 'namespace': ns, 'app': ns, 'podSelector': selector, 'showStats': True}
+    domain = 'yashbhangale.com' if sub in {'ha', 'jellyfin', 'kavita', 'openui', 'ssh'} else 'yashbhangale.site'
+    d = {'icon': icon, 'href': f'https://{sub}.{domain}', 'description': desc, 'namespace': ns, 'app': ns, 'podSelector': selector, 'showStats': True}
     # Obsidian's namespace intentionally admits only its own tunnel and Traefik.
     if name not in ('Obsidian','Kasm','Supabase'): d['siteMonitor'] = 'https://nextcloud.yashbhangale.site/status.php' if name == 'Nextcloud' else origin
     return {name:d}
@@ -62,7 +63,7 @@ services = [
  {'Knowledge & files':[app(a) for a in APPS[3:7]]},
  {'Apps & workspaces':[app(a) for a in APPS[7:12]]},
  {'Operations':[app(APPS[14]),
-  {'Uptime history': {'icon':'gatus.svg','href':'https://status.yashbhangale.site','description':'Availability, latency & persistent check history','widget':{'type':'gatus','url':'http://127.0.0.1:8081'}}},
+  {'Uptime history': {'icon':'gatus.svg','href':'https://status.yashbhangale.com','description':'Availability, latency & persistent check history','widget':{'type':'gatus','url':'http://127.0.0.1:8081'}}},
   app(APPS[12]),app(APPS[13]),
   {'Prometheus': {'icon':'prometheus.svg','href':'https://grafana.yashbhangale.site/explore','description':'Scrape health & time-series metrics','namespace':'monitoring','app':'prometheus','podSelector':'app.kubernetes.io/name=prometheus','showStats':True,'widget':{'type':'prometheus','url':PROM}}},
   {'Cloudflare tunnels': {'icon':'cloudflare.svg','href':'https://dash.cloudflare.com','description':'All in-cluster tunnel connectors','widget':{'type':'prometheusmetric','url':PROM,'metrics':[
