@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: apply-oneture-branding
+  namespace: frappe-helpdesk
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      containers:
+      - name: branding
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        command:
+        - /home/frappe/frappe-bench/env/bin/python
+        - /branding/apply.py
+        resources:
+          requests:
+            cpu: 25m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 384Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: sites
+          mountPath: /home/frappe/frappe-bench/sites
+        - name: branding
+          mountPath: /branding
+          readOnly: true
+      volumes:
+      - name: sites
+        persistentVolumeClaim:
+          claimName: sites
+      - name: branding
+        configMap:
+          name: oneture-branding
+      initContainers:
+      - name: wait-for-site
+        image: redis:7.4.2-alpine3.21
+        command:
+        - sh
+        - -c
+        - until test -f /sites/.helpdesk-ready; do sleep 5; done
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: sites
+          mountPath: /sites

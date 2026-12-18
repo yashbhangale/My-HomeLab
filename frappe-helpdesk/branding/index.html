@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="{{ boot.lang or 'en' }}" dir="{{ boot.dir or 'ltr' }}">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Oneture Technologies | Support</title>
+<meta name="description" content="Oneture Technologies support portal. Create tickets, track requests, and find help from our team." />
+<meta name="application-name" content="Oneture Technologies Support" />
+<meta name="apple-mobile-web-app-title" content="Oneture Support" />
+<meta name="theme-color" content="#167ea5" />
+<link rel="icon" type="image/png" href="/files/oneture-favicon.png" />
+<link rel="apple-touch-icon" href="/files/oneture-favicon.png" />
+<link rel="manifest" href="/files/oneture-v1/manifest.webmanifest" />
+<script type="module" crossorigin src="/files/oneture-v1/assets/index-Das4toB7.js"></script>
+<link rel="stylesheet" crossorigin href="/files/oneture-v1/assets/index-ChvGEFvx.css" />
+</head>
+<body>
+<div id="app"></div><div id="modals"></div><div id="popovers"></div>
+<script>
+window.site_name = {{ boot.site_name | tojson }};
+{% for key in boot %}
+window[{{ key | tojson }}] = {{ boot[key] | tojson }};
+{% endfor %}
+</script>
+</body></html>

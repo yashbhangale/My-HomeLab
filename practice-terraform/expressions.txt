@@ -1,0 +1,70 @@
+length(toset(["a","b","a"]))|2|3|1|0|Sets eliminate duplicate elements.
+length(distinct(["qa","qa","dev","prod"]))|3|4|2|1|Distinct keeps the first occurrence of each value.
+length(compact(["","a",null,"b"]))|2|4|3|1|Compact removes null and empty strings.
+length(flatten([[1,2],[],[3]]))|3|2|1|4|Flatten combines directly nested lists.
+length(setproduct(["a","b"],["east","west","eu"]))|6|5|2|3|A Cartesian product creates one pair per combination.
+lookup({prod=4,dev=1},"qa",2)|2|4|1|null|Lookup uses the fallback for a missing key.
+merge({size=2},{size=5}).size|5|2|7|null|Later maps override earlier keys.
+keys({west=1,east=2})[0]|"east"|"west"|1|2|Keys returns names in lexical order.
+values({b=7,a=4})[0]|4|7|"a"|"b"|Values follows lexical key order.
+contains(keys({blue=1}),"green")|false|true|null|1|The only key is blue.
+join("-",["web","prod"])|"web-prod"|"prod-web"|"webprod"|"web,prod"|Join inserts the delimiter between elements.
+split("/", "eu/app/01")[1]|"app"|"eu"|"01"|1|Index one selects the second substring.
+substr("terraform",5,4)|"form"|"afor"|"terra"|"orm"|The offset starts at zero and the next argument is length.
+replace("dev-api-dev","dev","qa")|"qa-api-qa"|"qa-api-dev"|"dev-api-qa"|"qa"|Literal replacement affects every occurrence.
+format("web-%02d",3)|"web-03"|"web-3"|"web-30"|"web-002"|The decimal format pads to two positions.
+length([for n in [1,2,3,4] : n if n > 2])|2|4|3|1|Only 3 and 4 pass the filter.
+[for x in ["ab","cd"] : upper(x)][1]|"CD"|"AB"|"cd"|"ab"|The comprehension uppercases both elements before indexing.
+{for k,v in {a=2,b=4} : k => v*2}.b|8|4|2|6|The value corresponding to b is doubled.
+sum([for x in [1,2,3] : x*2])|12|6|3|9|The transformed values are 2, 4 and 6.
+join(",",[for k,v in {z=2,a=1}: k])|"a,z"|"z,a"|"1,2"|"2,1"|Map iteration uses lexical key order.
+coalesce(null,"","fallback")|"fallback"|null|""|false|Coalesce skips nulls and empty strings.
+try({a=1}["b"],42)|42|1|null|false|Try returns the first expression that evaluates without dynamic errors.
+can(tonumber("dev"))|false|true|null|0|The conversion fails and can reports false.
+one([])|null|0|false|""|An empty collection has no single element.
+try(null,"fallback")|null|"fallback"|true|""|Null is a valid result and does not trigger the fallback.
+element(["a","b","c"],4)|"b"|"a"|"c"|null|Element wraps around using the list length.
+index(["blue","green","red"],"red")|2|3|1|0|List indices start at zero.
+slice([2,4,6,8],1,3)[1]|6|4|8|2|The slice contains 4 and 6 because the end is exclusive.
+length(range(1,8,2))|4|3|7|8|Range produces 1, 3, 5 and 7.
+reverse(["qa","dev","prod"])[0]|"prod"|"qa"|"dev"|0|Reverse puts the last item first.
+true ? 3 : 7|3|7|true|null|The true branch is the first result.
+false ? "prod" : "test"|"test"|"prod"|false|null|The false branch is the second result.
+2 + 3 * 4|14|20|24|9|Multiplication has higher precedence.
+5 % 2 == 1|true|false|1|2|The remainder of dividing five by two is one.
+"1" == 1|false|true|1|"1"|Equality does not coerce different primitive types.
+cidrsubnet("10.0.0.0/16",8,3)|"10.0.3.0/24"|"10.3.0.0/24"|"10.0.0.3/24"|"10.0.3.0/16"|Adding eight prefix bits makes a /24 and the subnet number is three.
+cidrhost("10.1.0.0/24",5)|"10.1.0.5"|"10.1.5.0"|"10.1.0.4"|"10.1.0.6"|Host offsets start at zero.
+cidrnetmask("192.168.4.0/24")|"255.255.255.0"|"255.255.0.0"|"0.0.0.255"|24|A /24 has 24 leading one bits.
+cidrhost("10.0.0.0/24",-1)|"10.0.0.255"|"10.0.0.254"|"10.0.0.0"|"10.0.1.1"|Negative offsets count backward from the end of the address range.
+cidrsubnet("172.16.0.0/16",1,1)|"172.16.128.0/17"|"172.16.1.0/17"|"172.16.0.0/17"|"172.17.0.0/16"|One additional bit divides the network into two halves.
+alltrue([true,true,false])|false|true|null|0|All elements must be true.
+anytrue([false,true,false])|true|false|null|1|One true element is sufficient.
+contains(["Dev","test"],"dev")|false|true|null|0|String equality is case sensitive.
+startswith("prod-api","prod-")|true|false|0|"prod"|The literal prefix matches.
+endswith("main.tf.json",".tf")|false|true|".json"|null|The supplied suffix must match the end of the string.
+tonumber("12")+3|15|"123"|"15"|12|The string is converted before numeric addition.
+tostring(false)|"false"|false|0|"0"|The result is a string representation of the boolean.
+jsondecode("{\"replicas\":3}").replicas|3|"3"|null|1|JSON numeric fields decode as numbers.
+yamldecode("enabled: true").enabled|true|"true"|1|null|YAML parses the unquoted boolean as a boolean value.
+base64decode("d2Vi")|"web"|"www"|"app"|"d2Vi"|Base64 decoding recovers the original UTF-8 text.
+max(2,8,5)|8|2|5|15|Max returns the greatest argument.
+ceil(7/2)|4|3|3.5|7|Ceil rounds toward positive infinity.
+floor(9/2)|4|5|4.5|9|Floor rounds down.
+abs(-12)|12|-12|0|1|Absolute value removes the sign.
+min([7,4,9]...)|4|7|9|20|The expansion operator supplies each list element as a separate argument.
+join(":",sort(["b","a","c"]))|"a:b:c"|"b:a:c"|"c:b:a"|"abc"|Sort orders strings lexically.
+length(chunklist([1,2,3,4,5],2))|3|2|5|1|Two full groups and one partial group are produced.
+length(setintersection(["a","b"],["b","c"]))|1|2|3|0|Only b exists in both sets.
+length(setunion(["a","b"],["b","c"]))|3|4|2|1|The union has three distinct strings.
+length(setsubtract(["a","b","c"],["b"]))|2|3|1|0|Removing b leaves two members.
+zipmap(["x","y"],[8,9]).y|9|8|"y"|null|Keys and values are paired by position.
+matchkeys(["api","db"],["public","private"],["private"])[0]|"db"|"api"|"private"|"public"|The second key matches so the second value is selected.
+length(regexall("[0-9]+","a12b34"))|2|4|1|0|The pattern matches two contiguous digit groups.
+trimprefix("prod-web","prod-")|"web"|"prod"|"prod-web"|"-web"|The matching prefix is removed once.
+trimspace("  qa  ")|"qa"|"  qa"|"qa  "|""|Leading and trailing whitespace are stripped.
+length(concat([1,2],[3,4]))|4|2|3|1|Concat appends elements of each input list.
+join("-",distinct(["a","b","a"]))|"a-b"|"a-b-a"|"b-a"|"ab"|Distinct preserves first occurrence order.
+length([for x in range(6): x if x%2==0])|3|2|6|4|The matching numbers are 0, 2 and 4.
+[for i,v in ["x","y"] : i][1]|1|2|"y"|"x"|The first iterator symbol holds the zero-based index.
+length({for x in ["a","bb","ccc"] : x => length(x) if length(x)>1})|2|3|1|5|The map keeps bb and ccc.

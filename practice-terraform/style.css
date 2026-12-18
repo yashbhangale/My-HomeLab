@@ -1,0 +1,275 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f6fa;
+  color: #1c1c32;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 16px;
+}
+h1 {
+  font-size: 34px;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+p,
+small {
+  color: #5b6076;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  border-radius: 7px;
+  border: 1px solid #ced2e0;
+  background: white;
+  padding: 10px 16px;
+}
+button {
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover {
+  border-color: #7447ef;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.primary,
+.grid .primary {
+  background: #6436df;
+  color: white;
+  border-color: #6436df;
+}
+a {
+  color: #5b33c4;
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  background: #19182d;
+  color: white;
+  padding: 14px 4%;
+}
+header b {
+  font-size: 18px;
+}
+header button {
+  background: #30304a;
+  border-color: #51516c;
+}
+.space {
+  flex: 1;
+}
+.logo {
+  background: #7546eb;
+  color: white;
+  font: bold 18px monospace;
+  padding: 7px;
+  border-radius: 8px;
+}
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 25% 20%, #412c7a, transparent 64%), #14132a;
+}
+.card,
+article,
+aside,
+dialog {
+  padding: 28px;
+  border-radius: 12px;
+  border: 1px solid #dfe1ed;
+  background: white;
+}
+.login .card {
+  max-width: 440px;
+  width: 94%;
+  padding: 38px;
+}
+.login input,
+.login button {
+  width: 100%;
+  margin-top: 13px;
+}
+.tag {
+  color: #6737d4;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 1.3px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.wrap {
+  max-width: 1120px;
+  margin: auto;
+  padding: 42px 22px;
+}
+.list {
+  margin: 24px 0;
+  display: grid;
+  gap: 12px;
+}
+.list article {
+  padding: 20px 24px;
+}
+.num {
+  font-size: 21px;
+  font-weight: 700;
+  color: #693ad7;
+  background: #f0ecfe;
+  border-radius: 9px;
+  padding: 10px 15px;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 305px;
+  gap: 20px;
+  align-items: start;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.grid button {
+  padding: 6px 0;
+}
+.answered {
+  background: #eae5fc;
+  color: #5526be;
+  border-color: #c9bafa;
+}
+.flag {
+  background: #fff1cb;
+  color: #855000;
+  border-color: #ebc570;
+}
+.clock {
+  font: 600 20px monospace;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 20px;
+  background: #22213c;
+  color: #eeeaff;
+  border-radius: 8px;
+  font: 15px/1.65 monospace;
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 8px;
+  border: 1px solid #d9dcec;
+  padding: 16px;
+  cursor: pointer;
+  margin: 11px 0;
+  overflow-wrap: anywhere;
+}
+label:has(:checked) {
+  background: #f4f1ff;
+  border-color: #7645ed;
+}
+input {
+  accent-color: #6234da;
+}
+hr {
+  border: 0;
+  border-top: 1px solid #e1e3ec;
+  margin: 24px 0;
+}
+.error {
+  color: #b93137;
+}
+.good {
+  color: #12724d;
+}
+dialog {
+  max-width: min(92vw, 450px);
+}
+dialog::backdrop {
+  background: #100d2b88;
+}
+.review {
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+.review p {
+  margin: 8px 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.stats div {
+  border-bottom: 1px solid #ddd;
+  padding: 7px;
+}
+progress {
+  width: 100%;
+  accent-color: #7447ef;
+}
+.login p {
+  margin-top: 16px;
+}
+h2 {
+  font-size: 21px;
+  line-height: 1.45;
+}
+.small {
+  font-size: 13px;
+}
+#status {
+  color: #d7ccff;
+}
+@media (max-width: 800px) {
+  .desk,
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .wrap {
+    padding: 22px 12px;
+  }
+  article,
+  aside {
+    padding: 18px;
+  }
+  .grid {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  header b {
+    font-size: 15px;
+  }
+  header {
+    gap: 7px;
+  }
+  button {
+    padding: 9px 11px;
+  }
+  h1 {
+    font-size: 28px;
+  }
+  .row {
+    gap: 8px;
+  }
+}

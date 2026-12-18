@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frappe-setup
+  namespace: frappe-helpdesk
+data:
+  configure.sh: 'set -eu
+
+    cd /home/frappe/frappe-bench
+
+    ls -1 apps > sites/apps.txt
+
+    bench set-config -g db_host mariadb
+
+    bench set-config -gp db_port 3306
+
+    bench set-config -g redis_cache redis://redis:6379
+
+    bench set-config -g redis_queue redis://redis:6380
+
+    bench set-config -g redis_socketio redis://redis:6380
+
+    bench set-config -gp socketio_port 9000
+
+    '
+  create-site.sh: "set -eu\ncd /home/frappe/frappe-bench\nbash /setup/configure.sh\n\
+    if [ ! -f sites/frappe.yashbhangale.site/site_config.json ]; then\n  bench new-site\
+    \ frappe.yashbhangale.site --db-root-username root --db-root-password \"$DB_ROOT_PASSWORD\"\
+    \ --mariadb-user-host-login-scope '%' --admin-password \"$ADMIN_PASSWORD\"\nfi\n\
+    bench --site frappe.yashbhangale.site install-app helpdesk\nbench --site frappe.yashbhangale.site\
+    \ set-config host_name https://frappe.yashbhangale.site\nbench --site frappe.yashbhangale.site\
+    \ execute frappe.db.set_single_value --args '[\"Website Settings\",\"home_page\"\
+    ,\"helpdesk\"]'\nbench --site frappe.yashbhangale.site clear-website-cache\nbench\
+    \ --site frappe.yashbhangale.site enable-scheduler\nbench use frappe.yashbhangale.site\n\
+    touch sites/.helpdesk-ready\n"

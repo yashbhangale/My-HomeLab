@@ -1,0 +1,214 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: helpdesk
+  namespace: frappe-helpdesk
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: helpdesk
+  template:
+    metadata:
+      labels:
+        app: helpdesk
+      annotations:
+        oneture-branding-sha256: bf0aae1792f521aae674da0a34884d4d29431270542340cab3cb646deb28d926
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: backend
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        securityContext: &id001
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 0
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 192Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1000m
+            memory: 640Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - &id002
+          name: sites
+          mountPath: /home/frappe/frappe-bench/sites
+        - name: branding
+          mountPath: /home/frappe/frappe-bench/apps/helpdesk/helpdesk/www/helpdesk/index.html
+          subPath: index.html
+          readOnly: true
+        env:
+        - name: GUNICORN_WORKERS
+          value: '1'
+        - name: GUNICORN_THREADS
+          value: '4'
+        - name: FRAPPE_SITE_NAME_HEADER
+          value: frappe.yashbhangale.site
+        ports:
+        - containerPort: 8000
+        readinessProbe:
+          tcpSocket:
+            port: 8000
+          periodSeconds: 10
+      - name: frontend
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        securityContext: *id001
+        resources:
+          requests:
+            cpu: 25m
+            memory: 32Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1000m
+            memory: 128Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - *id002
+        command:
+        - nginx-entrypoint.sh
+        env:
+        - name: BACKEND
+          value: 127.0.0.1:8000
+        - name: SOCKETIO
+          value: 127.0.0.1:9000
+        - name: FRAPPE_SITE_NAME_HEADER
+          value: frappe.yashbhangale.site
+        - name: UPSTREAM_REAL_IP_ADDRESS
+          value: 10.42.0.0/16
+        - name: UPSTREAM_REAL_IP_HEADER
+          value: CF-Connecting-IP
+        - name: UPSTREAM_REAL_IP_RECURSIVE
+          value: 'on'
+        - name: PROXY_READ_TIMEOUT
+          value: '120'
+        - name: CLIENT_MAX_BODY_SIZE
+          value: 25m
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /api/method/ping
+            port: 8080
+            httpHeaders:
+            - name: Host
+              value: frappe.yashbhangale.site
+          periodSeconds: 10
+        startupProbe:
+          tcpSocket:
+            port: 8080
+          periodSeconds: 5
+          failureThreshold: 60
+      - name: websocket
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        securityContext: *id001
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1000m
+            memory: 192Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - *id002
+        command:
+        - node
+        - /home/frappe/frappe-bench/apps/frappe/socketio.js
+        readinessProbe:
+          tcpSocket:
+            port: 9000
+      - name: worker
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        securityContext: *id001
+        resources:
+          requests:
+            cpu: 25m
+            memory: 128Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - *id002
+        command:
+        - bench
+        - worker
+        - --queue
+        - long,default,short
+      - name: scheduler
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        securityContext: *id001
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1000m
+            memory: 192Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - *id002
+        command:
+        - bench
+        - schedule
+      volumes:
+      - name: sites
+        persistentVolumeClaim:
+          claimName: sites
+      - name: setup
+        configMap:
+          name: frappe-setup
+      - name: branding
+        configMap:
+          name: oneture-branding
+      initContainers:
+      - name: wait-for-site
+        image: redis:7.4.2-alpine3.21
+        command:
+        - sh
+        - -c
+        - until test -f /sites/.helpdesk-ready; do sleep 5; done
+        volumeMounts:
+        - name: sites
+          mountPath: /sites
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 500m
+            memory: 64Mi
+            ephemeral-storage: 512Mi
+        securityContext: *id001
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: helpdesk
+  namespace: frappe-helpdesk
+spec:
+  selector:
+    app: helpdesk
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080

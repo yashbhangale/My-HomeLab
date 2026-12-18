@@ -1,0 +1,128 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oneture-branding
+  namespace: frappe-helpdesk
+data:
+  apply.py: "\"\"\"Apply Oneture branding using native settings and a versioned frontend\
+    \ overlay.\nRun inside the pinned Helpdesk image: env/bin/python /branding/apply.py\n\
+    \"\"\"\nimport json\nimport os\nimport hashlib\nimport shutil\nfrom pathlib import\
+    \ Path\nimport frappe\n\nSITE = 'frappe.yashbhangale.site'\nBRAND = 'Oneture Technologies'\n\
+    BASE = Path('/home/frappe/frappe-bench')\nSOURCE = Path('/branding')\nASSET_VERSION\
+    \ = 'oneture-v1'\nURL = '/files/' + ASSET_VERSION\n\nos.chdir(BASE / 'sites')\n\
+    frappe.init(site=SITE, sites_path='.')\nfrappe.connect()\nfrappe.set_user('Administrator')\n\
+    private = BASE / 'sites' / SITE / 'private' / 'branding-before-oneture.json'\n\
+    if not private.exists():\n    before = {dt: frappe.get_single(dt).as_dict() for\
+    \ dt in ['HD Settings','Website Settings','Navbar Settings','System Settings']}\n\
+    \    private.write_text(frappe.as_json(before))\n    private.chmod(0o600)\n\n\
+    public = BASE / 'sites' / SITE / 'public' / 'files'\npublic.mkdir(parents=True,\
+    \ exist_ok=True)\nfor name in ['logo','favicon']:\n    data = (SOURCE / 'oneture-{}.png'.format(name)).read_bytes()\n\
+    \    file_name = 'oneture-{}.png'.format(name)\n    # Use supported File records\
+    \ so the uploads remain manageable in Frappe.\n    if not frappe.db.exists('File',\
+    \ {'file_url':'/files/' + file_name}):\n        from frappe.utils.file_manager\
+    \ import save_file\n        save_file(file_name, data, 'HD Settings', 'HD Settings',\
+    \ is_private=0)\n    else:\n        (public / file_name).write_bytes(data)\n\n\
+    # Source stays unchanged. The copy has its own URL prefix to avoid stale chunks.\n\
+    dest = public / ASSET_VERSION\nshutil.copytree(BASE / 'assets/helpdesk/desk',\
+    \ dest, dirs_exist_ok=True)\nreplacements = {'/assets/helpdesk/desk': URL, 'Frappe\
+    \ Helpdesk Mobile':'Oneture Support Mobile', 'Frappe Helpdesk':BRAND + ' Support',\
+    \ 'https://t.me/frappedesk':'https://oneture.com/contact-us'}\nchanged = []\n\
+    for path in dest.rglob('*'):\n    if path.suffix not in ['.js','.css','.json','.webmanifest','.html']:\n\
+    \        continue\n    value = path.read_text()\n    original = value\n    for\
+    \ old,new in replacements.items(): value=value.replace(old,new)\n    if value\
+    \ != original:\n        path.write_text(value)\n        changed.append(str(path.relative_to(dest)))\n\
+    manifest = {'name':BRAND + ' Support','short_name':'Oneture','id':'/helpdesk','start_url':'/helpdesk','scope':'/','display':'standalone','background_color':'#ffffff','theme_color':'#167ea5','description':'Support\
+    \ portal for Oneture Technologies.','icons':[{'src':'/files/oneture-favicon.png','sizes':'32x32','type':'image/png','purpose':'any'}]}\n\
+    (dest / 'manifest.webmanifest').write_text(json.dumps(manifest))\n\nsettings =\
+    \ frappe.get_single('HD Settings')\nsettings.brand_name = BRAND\n# BrandLogo is\
+    \ rendered in a square 32px slot; use the official symbol there.\nsettings.brand_logo\
+    \ = '/files/oneture-favicon.png'\nsettings.favicon = '/files/oneture-favicon.png'\n\
+    settings.save(ignore_permissions=True)\nwebsite = frappe.get_single('Website Settings')\n\
+    website.app_name = BRAND + ' Support'\nwebsite.title_prefix = BRAND\nwebsite.app_logo\
+    \ = '/files/oneture-logo.png'\nwebsite.banner_image = '/files/oneture-logo.png'\n\
+    website.footer_logo = '/files/oneture-logo.png'\nwebsite.favicon = '/files/oneture-favicon.png'\n\
+    website.copyright = 'Oneture Technologies Pvt. Ltd.'\nwebsite.footer_powered =\
+    \ 'Oneture Technologies \xB7 Support Portal'\nwebsite.address = 'Oneture Technologies\\\
+    nhttps://oneture.com\\nhello@oneture.com'\nwebsite.show_footer_on_login = 1\n\
+    style = '''<style id=\"oneture-branding\">.for-login .app-logo,.for-signup .app-logo,.for-forgot\
+    \ .app-logo{width:180px!important;max-height:64px!important;object-fit:contain}.for-login\
+    \ .page-card-head h4{color:#167ea5}a{--oneture-brand:#167ea5}</style>'''\nif 'id=\"\
+    oneture-branding\"' not in (website.head_html or ''):\n    website.head_html =\
+    \ (website.head_html or '') + '\\n' + style\nif not any(row.url == '/about-oneture'\
+    \ for row in website.footer_items):\n    website.append('footer_items', {'label':'Oneture\
+    \ Technologies','url':'/about-oneture'})\nwebsite.save(ignore_permissions=True)\n\
+    nav = frappe.get_single('Navbar Settings')\nnav.app_logo = '/files/oneture-favicon.png'\n\
+    nav.save(ignore_permissions=True)\nfrappe.db.set_single_value('System Settings','app_name',BRAND\
+    \ + ' Support')\npage = frappe.get_doc('Web Page', 'about-oneture') if frappe.db.exists('Web\
+    \ Page', 'about-oneture') else frappe.new_doc('Web Page')\npage.name = 'about-oneture'\n\
+    page.title = 'About Oneture Technologies'\npage.route = 'about-oneture'\npage.published\
+    \ = 1\npage.content_type = 'HTML'\npage.main_section = '''<section style=\"max-width:760px;margin:48px\
+    \ auto;padding:24px\"><img src=\"/files/oneture-logo.png\" alt=\"Oneture Technologies\"\
+    \ width=\"221\" height=\"63\"><h1>Oneture Technologies Support</h1><p>Create tickets,\
+    \ track support requests, and connect with our team.</p><h2>About Oneture</h2><p>Oneture\
+    \ Technologies helps clients build digital products and transform their businesses\
+    \ through technology and data.</p><p>Our services include product development,\
+    \ big data, AI/ML and automation, and generative AI.</p><p><a href=\"https://oneture.com\"\
+    \ target=\"_blank\" rel=\"noopener\">Visit our official website</a> \xB7 <a href=\"\
+    https://oneture.com/contact-us\">Contact Oneture</a></p><p>General enquiries:\
+    \ <a href=\"mailto:hello@oneture.com\">hello@oneture.com</a></p><p><a href=\"\
+    /helpdesk\">Open the support portal</a></p></section>'''\npage.save(ignore_permissions=True)\n\
+    frappe.db.commit()\nfrappe.clear_cache()\nfrom frappe.website.utils import clear_website_cache\n\
+    clear_website_cache()\nprint(json.dumps({'brand_name':BRAND,'logo':website.app_logo,'favicon':settings.favicon,'asset_version':ASSET_VERSION,'patched_assets':len(changed)}))\n\
+    frappe.destroy()\n"
+  index.html: '<!DOCTYPE html>
+
+    <html lang="{{ boot.lang or ''en'' }}" dir="{{ boot.dir or ''ltr'' }}">
+
+    <head>
+
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Oneture Technologies | Support</title>
+
+    <meta name="description" content="Oneture Technologies support portal. Create
+    tickets, track requests, and find help from our team." />
+
+    <meta name="application-name" content="Oneture Technologies Support" />
+
+    <meta name="apple-mobile-web-app-title" content="Oneture Support" />
+
+    <meta name="theme-color" content="#167ea5" />
+
+    <link rel="icon" type="image/png" href="/files/oneture-favicon.png" />
+
+    <link rel="apple-touch-icon" href="/files/oneture-favicon.png" />
+
+    <link rel="manifest" href="/files/oneture-v1/manifest.webmanifest" />
+
+    <script type="module" crossorigin src="/files/oneture-v1/assets/index-Das4toB7.js"></script>
+
+    <link rel="stylesheet" crossorigin href="/files/oneture-v1/assets/index-ChvGEFvx.css"
+    />
+
+    </head>
+
+    <body>
+
+    <div id="app"></div><div id="modals"></div><div id="popovers"></div>
+
+    <script>
+
+    window.site_name = {{ boot.site_name | tojson }};
+
+    {% for key in boot %}
+
+    window[{{ key | tojson }}] = {{ boot[key] | tojson }};
+
+    {% endfor %}
+
+    </script>
+
+    </body></html>
+
+    '
+binaryData:
+  oneture-logo.png: iVBORw0KGgoAAAANSUhEUgAAAN0AAAA/CAYAAABkSM2TAAAAAXNSR0IB2cksfwAAAAlwSFlzAAALEwAACxMBAJqcGAAAHr9JREFUeJztXQmcFMX1ft1z7cXuCrusInKJ8cSIikQjon8VJUr+GhQjHgEvNJ5RMIoXIl7RGENiFIzGeAtK4oERRTlEPFC8uEVcDrlW9t6ds7tT33T1THVP90zPHmC0P37F9jXV1dX11Xv13qtqP3nw4GGnwr+rC+DBw48NHuk8eNjJ2CWk+8O6cJctUXWfTRG1qkiWuskSsT9E4YTW6NPUum5+afOALr51F/YtbtkV5fPgoTPR6aR7fnNUWlSX6FYT14bEVe0Yjei0N76L91E14wp9Q9PYX0UljZ1Yryr0+Q6NTp2/7VN24PUSSVtY6qePTu/dpX74Xl06u8gePHQqOpV0Y75oHv7U5thvo6p2hKJRd83hOhCNVBCOJUY8UhRiBKV6RRnIjg2sV9WJsqpu+VNd5P1x8zbcN+24Xh92Zrk9eOhMdDjpblrTGqgOq+c2xLVx68PqYCeiJaFBwqlcwnHC8b/YB/lASE1RJEVVe8RUdeSXrdHTT3pp1cKKkHx//7LQf24f0lvt6Gfw4KEz0aGkO2/O8qHvLf/qkVaV9tOYikiQYGysJkkyycEQ+QqLkknyB9kxySBU8jotSbA0AfW/OumS5OOEZOST62LqsXXN6tAt9eF3Ln515XWPjtj/8458Dg8eOhMdQrrfvL26YnNz9JavGsIXJhJKcVJ6aZw8XG3U9zkJfX7yhQrJX1xG/qISth8QpJxiUTU5+RSooIooDaWmmHr88nB0/ilPfnJ3z5Lg36b9akBzRzyPBw+diXaT7jfz1/bb2BSZ2hxXTtEYoyRZ1tVGFRKO/ZWTPEvuk6yTSImFSWlupsj2LSQzwgXKulFot0oL+XSymSWfcI6TM6qq5dui8Xsikdh+l8z87MbpZx6yrf3V4sFD56HNpFu6o5WmLt927LqGyMxoQquQZF/yeJJ4yYGcpLNOlfRjOMSkVdJqmRzL6X+VSIQSLRso/O16CnQpp4LuPRkRgybCpYhokM+iikLq1UbVseHW6NARjywa9uqlR3/dAXXjwUOnoE2k2xFN0LVLNg/f0JL4Z4woSTiQRCeeqks52fhLaYMJt6pIxDd1bTPJQBAptmM7xetrqaCiBwVKu3GJaRhU7A0uOhl1tbM1rvajeHzm2Y8uuvi5i4/+pENqyIOHDkabSHflkq1HbWlNPB7RpEpJYoRjBNNVSFUnGemSLHlM4X44/h+koMr/Et9OXYD9aIRaNqxlY71tVNSzPyVzcVA1M1RRlllzTBm4Nhp/4rIn3z/+4fOP3N6u2vHgoROQN+ku+Ghbr+qm6KwYyVUGwZISiTjJDOmVFGxaikxkIVfqN4KqmU4axRvrqGnN51S4ex/yFRRbpJsiuBUyx3oRVT1o6Tc188Y99u5R0y4c0tCuGvLgoYORF+mu/GxH+brm+KMgHMlpNdEYw5lIZCGcxA76JLkhFJTqm+KJ3qqVaAaEY75EtCGycY0/VNW3OEk8Nas10+Tba47FD1i5qfb+S6fPv+KRS46NtrumPHjoIORFuuqwOqFJoRNJlnVykSjdMIBjqmaCdFMlxmmaflFAksJVpUV3FPuk50hJjFreHLkX53WCaiYJl/6rkd/ne75X15IHm1u3XtqkVV2u+kN+k2rJCWZLPpZqG1rHrFKUpSzHhzu85jx4aCNck272toj83MbWRQWydFbS56bpAzJN4341tq+isSeYxFNYSsiMC4yciqqVB31fPHXqgDXIZ/SMD0DH1NhOyyBcOqmqprx6/dmr2N41I6fNfTwqB/dVjZAx0aKpqulQMoX7BPn5kpC/tjMqzoOHtsI16U6pKoCn7T/tviMIpRpkS0s2O/JJgtr50rgTvmB/vmj3/T142MXY+VN7RGkGGqcIp+kOdItBxYOHHxp2Aem0dErukw0BjW1ppxfPg4fOxk4nnWSSdJqNSomoFZ18kifpPPwAsdNJlxrLiYTjUi4l6dg5SdXjNr9nKGKpjKUQSxGWGllq3aUl8vA/h6yku/2r1uKljcotcY2S07VFJ7RpJgD762ds+VWvkvEX7VsezpanlCIZ6cQzCCceS7kScquXNz/93p5vfFI90a5MpvhNloqC/prTjjlgyg1jjk24rSCOw1gax9KJpJMuyBJ8f7CMzmPpTyytIrPH0QDCam53yBdPPYklu1jR37A0LEe5XmfpUJZ2z3GdG7zB0lMsXcPSoA7Ir5bnOTrHddUs3STso676Z7l+C0tvkl4/uYAO8TuW1rIE6/nHLGVrn/eztIeLfHPhXZYecTqZlXRftaoHNia0CawlybaNWogKqQxJD+QiHJBV0hk+BCOpudXLKef+/NufXfvMoLrWyKD0VCDRUZ4+FpEovGDJWjQstwHRfVh6kKVTWfLxY9+ytJ6lHiztTXoDuZClOaQTc6MljwrK3vC6s/QLlhTL8cNz/A7Ywsv2kxzXuUEN6aQ7hqXTOyC/TaTXU65n+JTMpDuJpcFZrl/jMl87gISzWLqbpRU251GX+7YhXyvwLttGuohKRzCJIycnm9pNMOXkkzUtXCz7n3RTGsmiTqaJRmkCGsmlelkS9N1Tr6ozWHl8mm2Uiv43riqFsVh8ALkjHcj0Iks/Jb10n7F0J0tYKgIvr5Slo1m6nqWDWBrO0iss/Yqlb4R8cK+xfBtS8haWugnnIT1Bulct93+aJSNo+wCWJvDtf7I0n28vZ2kxLwtwJs8LWMLS31w8JyRLL5vjmCIFMlg7AwQaFPDt+yiz8V5OeodBvJzGs5/A0jl8G5LnTr69w/L7O1iq5NtXkK5lxFi6jaWtLCGsb5WQbznPq4jvo8ybSW89xSxVsXQwzwcd5bksHUl6Pa2x3PtG0t8RgI7nl3wbHcNUyo1bWeqb66KspIsr6onWhmueXqNHgwRlWjG4smDZMy5KZaiO+jzX9BhOJzaZyehC0gGD+u8+Z9v2hk0RRemdmvZjnQSbnIGuUmNjK1Snf+fIsitLsyktQfBoaABiHCcaC8j1Mr8WBDyE9J4U9zBUWEiQJ/g2GsDvSCcdGs5epDeMe3ge4tITH/IEHE9p0r0v5AcsEbb3pzTpqi3XOQHqpB3pMF5FRxq3HP+LsA3p/rblPKSFQTpDpQMwRDFIJ9aJFbOFbTR6kAXEn0Vmkqzkf/cknZAG6fA+ltvkCyJPI51M0FBAkHMt1/xL2O5HadJtyFJeEZdRe0j3UV3MN2l1y6G2yyiYgowVCgTkeVcNqLD2iPYQpZtqRLUQN54gqkUnoMmtkAN3X3Rsy6EXTfsozEmnL/9gnoVulL+lJbKPiyzRwA3CocKvJTPhRKBxQr1E4ABeFIj3AEtX2VwrDlLnslTIfwtJhh76Dhdl89A2gOgg/TrSx8BQoyH5Nu/sgjiS7t3vYuWRuNLTNE4yGrEl4r8wKH3m+o4pA4pm2U7HaprOuURQlpZoCeVMs5RLLWyUHo8m5D0XL10nH3VoP6cFjaDTjxH2MaaryXH7Nfw6QwVBDwrVyzq+E6Hxa85iqYR0kj5O+pjRQ+cANgeoihgKQCWHhP/+kK66OV4RjyvmGEdrI2bn2CAqXiBn6MbOEKScSaKpmomMyXOye+d4QGJjJ6dpP1xa43hCospX3voMEsZpIVuMFQxrIMY1boOlof5MIl013Y30sd2fc/wG9fYQS78n3eCC8SHUz85a4Qyq2mSWniN9zPhjhGEQg9rcnsWMMU6EQQbj/n/k80NH0gVJq0ySyzqWM5FPpZBMMaYW1ru+ozGeM/xyfGyXNqAIamcekq6sMFi7jbE1nrCM6azTfmQq3L2iC8ZUThX+f8I2TL8Rl0VAj7ma9EG6kU8u0uEB72Lp1yz1Jl39ASE+cHnPfAFiY8z3Y51V35PS7hBoFO1Z1sOoyy/z/aEj6ba3xp3WIzGpluGEVrs5kcjpKkhBlGiKPjNAH9ep+pIOBtlSUxDcoWuXgjDLS2Hl9dkt6Zdawo8035qvtzg9NyxeBwv77tVmnUBQXQzSwagBtTHXCmUYE04ivbdEZwCjynFk7/PrDIDoMEIYCzotJF0Ng6WwLRIXHZXhw7QaYXYV4Fc9gnTpDi0Ez4WhQEcHNkBLgmHMapE1wZF0JVjUS1HMUsLGkBKU1LIqn1bglI8VhtEkrWbyfZhhUlJPIJ5L+CQKsfKk/YkO62liDc7dSoucskHvFRL28x1frRe2Ya2Do/UrF7+DdLuApSGkD/BPYem1PO9tRR8yj02Bg2yus1r6HmznfXNJ987GdaQ7xDE2MVwG6ABhVUQ7hUbyR9J9km6Bsd8Yy7H9ba6z8/1lwJF0AVKbNIuqJjZkY5wXiUWDTZFoyCmfDGhpQmkmSZfeNlk3XWLNum0F8WhMIiVzTJfqNNg+24uUFoWcLJFWNuar84tz91AnpU4XWgDJMJ50KYFeGb3weyzV5Xl/EVCj8hpr/EAw1uE4Ohf4LWeQTsp8MJA6sC4dSVfqk2ooRTSBcBYrZiKeKGiNNvYhe99IJlLfLdDIWIBWlG6aoHpqsnvStbSEeyrxROaaKRZnvj8g1+9RVd7okI11/Oa+M9HRVdiGQzefxW/hb5tJurqHXhlO5il53l8E/Gc3Wo5B9d3VkqizASlmqMowmI1i6UCW9iM92mVWG/KEyj3ecgy+SDfBBxlwJF3fLoHaQklraVGUYnFWtnmcpBtUEtEozOyznfIyIWNMp6WIaDKg5CnpJE37qVn1tY9MYfvbzj9riNNYA5IKZAny/SrXBdAhxu2BcPmsRoaHBSHQMKDmXsTSS5R2AucLPMsSy7GuNtdBDYZFD9LW/dj8+wtIJFEAPEZ6jCrG6nB2I3Tu0jzzhMZhrUu7z0cZdYk25DhedCTdhft3i5w0a/UyRqzBqe8JmFRNfRuqczQWh6XuATelNySOpljGbopIPp6/S5fBG+8u9109ecbRxhg0HSOqpMagxrGQv+CbLFmhsmCBHMD3D85yrR0GCNuwjOWrHiJ6417S/XewZsK8f2aeeeQLEBuS4O+kR3Z8H2GEw7cFGJcj+uR50sd0CJRGIEJWY0cbgbE5VFG4Ea52uihrGJhPUxewBjs4teydYEgRg59jcXXQOX+aWfnM787M5UQmk8qaGtvxbZPkcy/ppj/77n6xaHw/E+lMwc9p14dMWi5z+TuUJs+xpPdcbqJtKshMundcFd4MPDACZeGrQ7QEfH0D25CPEzCWQa8v+lW783uV2f6i4yCOj92q7YaBDlKjPZbQt0iPRDmA54lgaSOcDRbjm0mvk3wWsDLqcrVwDKFmqMvdsv0wK+mKZFrEJNz1me4Cs2Uwrkrd12+tQ+Dus7lKKho10iqfIfXSYzxDpXWD6o01V8Sj8SJxrJkZoJ0knLpbWfGnObLDuGoM6Y0QViu8IDeWLkj77nwbjeQVV4XPBNTS8fyeIDykz2NtzMsKdDindFBe+UJUtY05idmWRoT7pgffhrRyGoe7Ad4H1PQD+D7iZA3SQSW8hPTg7HxIh/V62lSXWUlX4qOlfk2tjylKecb3BMRZBoFCqq3ZPvna6a+9/sAlp2Z3lOO3CcVMYq5SptTM1PHc6uV51zzad9GStWORp7jEup1T3x8KVFd1L89lwkfUPvw5l/N9zArAvLBsUhxjvwnC/gtk7gHzBdQThJLB+TqCdLX3fx1wIsNc34MnmNyz+UERlGwED0Ptdh+AYQ90OCP5NoYNBulB7tRK/zsDWUk3dK+yrd981/xlVFGHpEKpbIKfJTlA0biy9wer1o+hHH6eoE9aGpBoe0xRu1uXSzdcCJByPpLCxaFAVlVw4r0vBV5/54urY5FYyF71TVtcgYJQYPHMp8c35agTVD4mM55BOpkQII0wrYlk3/jxwuDQPozvr+fXtyeUC6oUJsbCSQ4L3GntyOv7Asyvw+yO35L+TFDpzshyPerbcLlYZ2C0BR8J23vxhClG0E5AwJ32mbWspBs7sIcy7PGPXmhSlCFOzvEk6dg/OVBAO+qapoy+65nZz048x1GaPHndL96+9cl3+7+/bNOx4Uh0XENj+CfRhBJIzj6XSCktLdrQpTDwTM/KLq/+c/LZWa1/8xevHFVb23SF1Z9oUjF5VIskSdrAg/tO/crdIn7VpEsZjAVg8cMsA0Q0YEYAxgYY40H1gxkaPjUjdAy9Maa2iFIRL9SwakLnN+ocDaoP34b6Y31WjAn/SroEDTiUE4TvIZwX/YLFQv7Z4JS3AZS3p7AvznLcXbhHPWWXRqgzuEDO5eWE1JnOjyEwHC8Kz4O6wjOP4b9DSNzLlrzwbMacuypLmVAfxvgRrgPDIvsxv48xneo2fu/7+O8hiTFNyKiPciHPInJXl67GqjnXSKko9M9uaY1d36qovcS5dNbVlP1F5RRurC/+bM3Gmaff8vjwf91xwRanPCefPwTSBpM2X31x3vLgjHeWBVpao3Ty4H0SV4460tUS6Cedfd/+a7/Zfk8ilvClDT1pK2vK7cBRVlr0wYynx1vNvtmAlaExToVV9uekR4vgGKySIBVeOqbyYEwAyQRnNubcWf2VUGXmC/uF/C/8cYZlEtOCrL2+yu8N14HTwBzvD1LAmK4kEmiYTVnskCuaqKclHzGA4O+UlkCwuk7OkRfaxHks/YH02RwXk04+dGSw9GKshzqt4PnC14g6tap+cKsYk6ZB1ELh3MtCmZD3HL6NgAjMp7uD/wbkxwwP1BkkHpzmiAIypnSJdYlOtSPqMomcpBu0Z9n6LbUt01sUZUrGRzyETxPL/gLyBULUGm796arqrQ8ef81DY99+8PKcsW1nHHcgVLak2ubO0cf0kxue7D1v8YrZ4dZIz8zv1ym2gdKVlWXT3U+FSAEkQ+OFeocx3s9In0luAM+HKBL0mAvI3jCAY9U57uP0IUvEP6Ixny8cE90QeFAYGXJJKzfY6nAck3GrXfzerXsEBiaMm0EmPBdcI4cL5yEt4YzGMAWdkV3AOSTZepvjVlj9jhgGVPF7g3ioN8yXhAYD7Qx1GaT2I2v4YE7S/e6YvbWLnvvkoc+bIxNiilKWGUScNqj4i7pSoqWZES8yatsOrd+vb/3HiOcnj3V6mW3CMaffffhbC798obkp3DdjeXWUyyZIuqys+IObrx/59PC5d9rkmBPoEGbwhJcElQqBzOg5IfFymbKh0B7Ylhtz3MuTHUCIzrZGYizWnvLbAeb2STyhLjGugrpey1Muo8acNpYJKi7mLUIiQ6LCIrpauN+pbcgzb7hagu/vZx9Wf+KD70zZHo3dyxq2bBvBn5R2IfIFiygRbqampvDhn67a8J9jxj1w3YijD14w4bwT3M0sd8ANd74QWvjB6tM3bqr5YyQS62EO91Iy1EkDPp8c7V5ZevPwYYfmuwKYHUCwbBNTPeSPZtqJRgyO7yj/+MsOg+t1L/ft3mVqc0vk1OaYMjTDCS00/EBxN1JaW9h+gsKtyiEbItHXnnpt8Vujfj/90hn3XuI4zsuGsddMP2LW7CUPtLbGBisJxW+NijGsk3ZgY7mZxx1z0Lz35rblzh48dDxck+6vowfFTv/z3Bs2hKP/jiSUKrvl+JK+Nk1KGlViDTVJyaMoWmFdtPmXHy+rHnrwyEmzC4OBZ4ccus+i+yeMcvxYY31DC11/1wsVX67YMKKuvmXk3IXLTk7E+Tw5MSTNQZ00UFQY+rJ3r8rbptw6urNmYnvwkDfyWuH5X1ef8MGwu2dfszkcfUZVjLlriknFxLbPX0T+glKKN9emlkuPRaNlteHoaEaS0bPebGgZMOKWxYyk75cUhrZs2lK76cD+e/ao+a4xFIsleg4ZOWVIY1P4sFgkHkxNBVKEZR6yqJMGmFoZ2af/HpfOefnWde2tJA8eOhJ5L6t+2mG9Zzz/7uqhOxrC41RVkdIOaXNoly9YTGogQgob31kXHIomYsWR1uiJkqaduGNHU5I8X6xYnznBVUnPODBN+ckRHibLcrRf36rL33r1tsVtrBcPHjoNeZPut8MOUic+vXj8vM83SHWNsXFWR7lIPn+oLBnypUSaKbWmpfFXM9a9NIKbiUwLFolrpWhpSaflUBQDAV+8xx5d7+jTq/s/3mtTlXjw0Llo0wdE7jr3qJYLH3zjymofRTZtb7ySjbFk61qYKVUz0IUkVaZ4Sz3pqxDxJRkEyZcxh85YeNaYVZ6acSCReelIM3yynOhaXnLOmHOOe+nyccPbGks3ifTFguAqQHzg/5Pu3zGASZJ9SDc/wwKGaBXDl4QpJIjbtFNpsajrEP47TOuH2droQrAkHEznM41H4ffEalMwoXfh21cI+eEaTFM5hd8fERZrHZ4JERdT+T0R+QKHNxZGFZczx4K2CPyF8xuTM+cI5UNUDpz5RpAw3CZYQt7pGw0GYIIfw/PBPDfrR0VPJt1HFuLly2XuwjMi2ACWaNQhoklEXzDeG4KWRQszwvNu4NsIyBcXlIWDHstjPMr3EQSBKTmoAzQ0+ANRR2KElRGVNM9SNvwWznHr4rsZaPNXex675uT41H9/PP7F+Stqauqar40rSle72dqUjM0MMqlXSolIEzsfF5ZnIMuis+k1UzSrpNMkkrLEPxcUBL/dY/fdbhk9ashMRri2PhaAIFsjrAjhQr0t53EMRAPhUFrRIQ7fTyHZA+FHmLIDJzJeLCLdF/JziDgRw47wpCAoIjQQqwiCWdfYx8vHtJQx/C8c+JgEa9fZoJxP8fvezH+7UDiPiBZExGAJQDTiO3g+b/DzAV5+AyH+rNmAD5scx8uv8vxRN4bDGuu1INQOdaLwe8Lv+XmWPPvxMqLuEZUyie8b6EvmUCwQFHGw6Kxi/C8+PmKEiYFc4sRjrKiN5R5O5udmkdnBXsnzRITKIjL7aMspc7kPW7TrU1lXnXZ4YlNN410X3P3yym+310+LxJUKp+8ISKzd+JnUU9QWUhKtqXGbZlErJWFqT3I72YR4EHhS2GUyr6S4YEVV9/KL3p939/sfzr8n43yeQMQC5rGhQve2OY/e7CjSHavV5HaZCh1o0AiBg+W2OMe1K3neCBV7w+Y8emhIOoXnmWtBITQohD0hwgYN803hHBrZE5SO8nic9Dqwu69bQHJiOXojptT6QY2z+H028X2EdY0hnYTZABKg/hCskCsQHOSAdDYifnKtoJ3gCZoDOjrrGjnoKCFh+5Aed5v38ntAu79P17OyFFSYdfO0txa889Hau2p2NF2YSCg+p8gVWQ6R5PeTGo+wQ5GkKiqpZoNJanIrPpUlGbMuDLKlt0OhQE1lRenUiRNG3nPGaUd2hPMbANnQk6JnhFpllXRo5Jh1DImVr1N3EumSEb+dk/3SpHSA5IK65ERQVAakMhofVEPEMmZz3iMkB99CsC7xJ1v2sS22DdSJKEGCZC9R7coH4OMhY0ifsmR8RyJgc8+OCGezwlCRIXmhEkOFnel8uSNQR2eT/g0KlBMxpNdn/YUDOuyjkFPGnbjj5ofnXLVo6bpXttc0/j4SUY5UFMVvSz5IMcnPCMi0DTXGyAWVM8HHhOlFZjF7Qf8kq1m6+f2+cJeSgjm7V+12JyPbUpY60g+HMRRUL/R2INUhlvMg4zJynl+HOjUaDzoCsWGh0YPQ+cyCxrgJ40jrymLzSVdzQUpIMSOeMBvQWXxNmUsVoAPAGA9xiJAkkKCilINkgeqEukAIK1S7ZTnuhcYNaQbpiSlakJxie8PyCYi9RIgb6gljxkcpN/y8LAhGzxVsYSzOBKJ8zZ+jrW0eqitCGhGoj3qG2gytSIybFd89X1QyEx36JdYpl52EXnz2mJueeXvr9oajN22pm9LcHD6ckc9G8unz56Tk51ZRTpk9CTuGskpGWaXUX4kRj5EtWlZaPLt3r8opgwf95LPbbzpLW5BLXuQPBKsaBQDxrC8WDQTR6qhUBOcilq9R+C0MHjH+WwRCG41zGz9mR7gGMr8gENVYYx8vejJlRvDDMIEXP4OX4xOHvK3YQJlSCo0SAdto9FCrMOVGNHrgWaG+wlCEsQtcMU7xoAYwQx+fGzO+/AO1TJz9jQmsGKc+zvcfptwrT6N+H+L5wbhhXdMFqqo45/FLfv0TpNcvyi0GZeB92HWe6GytmpOxWK0xUwVlx7j7Rb4PFR+q8Vl8H580E402KXTK54+fuPMcPMzcNxetmPvw0wv2W7eh5oRYOHZaLBobGAnHu5pjNoW5cKquLWFBWECWZaZC+rcUhIIflpQUvNKzR9c5L8+4cfPKpawbzvWxq7ZjorC9jDJ79Cuz/PamLOf+kOWcdYIFGvktwj6Ccs+yueYvZP50lRuMczg+i7IvT7fcpgy5MJOyq3Iv8OQWE3Ocn2BzDJ6jEQ7XryT71dYW2Bx7zrJvXcID2tEJWUvH0anfHB92dHJJilU8/fXhJ98ueO/Drw5bsXLjkGgk2jcSjvUI+EIVsUgsAJnm88sxnyx/p6rahvKyonX9995j9qGH9Pv6uqt+mex1fqwL8Hv4YaFTSWfFZecfDwn4Hk858eEC3fzlwcMPCTuVdB48ePBI58HDTodHOg8edjI80nnwsJPxX/uJzDgz4o10AAAAAElFTkSuQmCC
+  oneture-favicon.png: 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

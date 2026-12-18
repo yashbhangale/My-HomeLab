@@ -22,6 +22,9 @@ spec:
 
         alertmanager:
           enabled: true
+          alertmanagerSpec:
+            alertmanagerConfigMatcherStrategy:
+              type: None
 
   destination:
     server: https://kubernetes.default.svc

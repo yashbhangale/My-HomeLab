@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tf-tunnel
+  namespace: practice-terraform
+data:
+  config.yaml: "tunnel: cdda3f02-b725-4276-8dfc-659b9139dfaa\ncredentials-file: /etc/cloudflared/credentials/credentials.json\n\
+    ingress:\n  - hostname: terraform.yashbhangale.com\n    service: http://exam.practice-terraform.svc.cluster.local:8080\n\
+    \  - service: http_status:404\n"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tf-tunnel
+  namespace: practice-terraform
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tf-tunnel
+  template:
+    metadata:
+      labels:
+        app: tf-tunnel
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: cloudflared
+        image: cloudflare/cloudflared:2026.10.7
+        args:
+        - tunnel
+        - --no-autoupdate
+        - --config
+        - /etc/cloudflared/config/config.yaml
+        - --metrics
+        - 0.0.0.0:9090
+        - run
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+            ephemeral-storage: 512Mi
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 9090
+        volumeMounts:
+        - name: config
+          mountPath: /etc/cloudflared/config
+          readOnly: true
+        - name: credentials
+          mountPath: /etc/cloudflared/credentials
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: tf-tunnel
+      - name: credentials
+        secret:
+          secretName: tf-tunnel-credentials

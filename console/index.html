@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homelab · boii</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -15%,#173844,transparent 54%),#0a1018;color:#edf3f9;font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{width:min(1180px,92%);margin:auto;padding-bottom:60px}header,nav,.line,section,a,.metric>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:28px 0;border-bottom:1px solid #ffffff18;justify-content:space-between}strong{font-size:19px;letter-spacing:-.6px}b{font-weight:600}small,p,footer{color:#9caec2}small{font-size:13px}
+a,button,input,select{font:inherit;color:inherit;text-decoration:none;cursor:pointer}button,input,select,nav a{background:#162330;border:1px solid #ffffff14;border-radius:10px;padding:9px 14px;font-size:14px}
+input{cursor:text;width:210px;max-width:100%}button.active,nav a:last-child{background:#85e6c6;color:#082a26}a:hover,button:hover{border-color:#85e6c6;transform:translateY(-1px)}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:0}p{margin:4px 0}.line,section{justify-content:space-between;margin:36px 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px}
+.metric,.card,details{border:1px solid #ffffff14;border-radius:16px;background:#131e2bee;padding:20px}
+.metric>div{justify-content:space-between}.metric b{font-size:28px;letter-spacing:-1px}.bar{height:6px;background:#273545;border-radius:6px;overflow:hidden;margin-top:16px}.bar i{height:100%;border-radius:6px}
+.card{display:flex;align-items:center;gap:13px;flex-wrap:nowrap}.card div{flex:1}.card small{display:block;margin-top:4px}.icon{display:grid;place-items:center;width:42px;height:42px;font:bold 16px monospace;background:color-mix(in srgb,currentColor 11%,transparent);border-radius:13px}
+em{color:#83e6be;font:13px system-ui}.bad{color:#ffb07f}.off{color:#98a6b8}h2{font-size:17px;margin:26px 0 12px;letter-spacing:-.3px}
+summary{cursor:pointer}details{margin-top:24px;overflow:auto}table{width:100%;font-size:14px;text-align:left;border-collapse:collapse;margin-top:16px}td,th{padding:10px;border-bottom:1px solid #ffffff12}footer{margin-top:24px}#live{font:13px monospace}
+@media(max-width:650px){#stats{grid-template-columns:1fr 1fr}.metric{padding:14px}.metric>div{gap:4px}.metric b{font-size:23px}.metric small{font-size:12px}nav{gap:6px}nav a,button{padding:8px;font-size:13px}input{width:100%}.line{margin-top:22px}}
+</style>
+<main><header><strong><span style="color:#85e6c6">◈</span> &nbsp; Homelab</strong><nav><a href="https://status.yashbhangale.com">Uptime ↗</a><a href="#admin">Admin</a><a href="http://100.111.171.112:18441">✦ Ask Codex</a></nav></header>
+<div class="line"><div><small>BOII &nbsp; / &nbsp; K3S</small><h1>Overview</h1><p id="summary"></p></div><em id="live">Connecting…</em></div>
+<div class="grid" id="stats"></div><p id="extra"></p><section><nav id="filters"><button class="active">All</button><button>Online</button><button>Attention</button><button>Off</button></nav><input id="query" placeholder="Search services…" aria-label="Search services"></section>
+<div id="apps"></div>
+<details id="admin"><summary>Private administration &nbsp; · &nbsp; Headlamp, Jenkins & Codex</summary>
+<p>Ask Codex works directly over Tailscale. For remote Headlamp and Jenkins access, forward these two ports.</p>
+<pre>ssh -N -L 14466:127.0.0.1:14466 -L 18080:127.0.0.1:18080 yash@boii</pre>
+<nav><a href="http://127.0.0.1:14466">Headlamp ↗</a><a href="http://127.0.0.1:18080">Jenkins ↗</a><a href="http://100.111.171.112:18441">Ask Codex ↗</a></nav></details>
+<details><summary>Kubernetes workloads · namespace resource use</summary><table id="work"></table></details>
+<details><summary>Service directory · internal ports</summary><table id="svc"></table></details>
+<details><summary>Pod phases</summary><table id="phases"></table></details><details><summary>Storage claims · requested capacity</summary><table id="claims"></table></details><footer>Host metrics and internal checks refresh about every 15 seconds. Online means ready replicas and a responding HTTP endpoint. Off means zero desired replicas. Usage totals cover each namespace.</footer></main>
+<script>
+const groups={
+'Workspace':[['Open WebUI','openwebui/openwebui-open-webui','openui','OW'],['Helpdesk','frappe-helpdesk/helpdesk','frappe','HD'],['Obsidian','obsidian/obsidian','','Ob'],['Nextcloud','nextcloud/nextcloud','','Nc'],['Paperless','paperless/paperless','','Px'],['Files','filebrowser/filebrowser','','Fi']],
+'Home & media':[['Home Assistant','homeassistant/homeassistant','ha','HA'],['Jellyfin','jellyfin/jellyfin','jellyfin','Jf'],['Kavita','kavita/kavita','kavita','Kv'],['qBittorrent','qbittorrent/qbittorrent','','qB']],
+'Developer tools':[['CKA practice','practice-cka/exam','cka','K8'],['Terraform','practice-terraform/exam','terraform','Tf'],['Supabase','supabase/supabase-supabase-kong','','Sb'],['Jenkins','lab-tools/jenkins','18080','Je']],
+'Operations':[['Vaultwarden','passwords/vaultwarden','passwords','Vw'],['Terminal','wetty/wetty','ssh','>_'],['Headlamp','lab-tools/headlamp','14466','HL']]}
+const colors=['#84e3c3','#85bdfc','#c4abff','#ffc690']
+let data,filter='All'
+const gib=v=>(v/1048576).toFixed(1)
+function render(){
+if(!data)return
+let d=data,online=0,bad=0,off=0
+stats.innerHTML=[['CPU',d.cpu, 'Load '+d.load[0].toFixed(2)],...['ram'].map(k=>[k.toUpperCase(),100*d[k][0]/(d[k][1]||1),d[k].map(gib).join(' / ')+' GiB']),...Object.entries(d.volumes).map(([k,[used,free]])=>[k=='/'?'ROOT':'HOME',100*used/(used+free),gib(free)+' GiB free'])].map(([k,v,s],i)=>`<div class="metric"><small>${k}</small><div><b>${Math.round(v)}%</b><small>${s}</small></div><div class="bar"><i style="background:${v>90?'coral':colors[i]};width:${v}%"></i></div></div>`).join('')
+extra.textContent='Swap '+d.swap.map(gib).join(' / ')+' GiB  ·  Network ↓ '+d.network[0]+' ↑ '+d.network[1]+' KiB/s  ·  '+Object.values(d.phases).filter(v=>v=='Failed').length+' failed pod records'
+apps.innerHTML=Object.entries(groups).map(([group,list],i)=>{
+let cards=list.map(([name,key,url,icon])=>{
+let r=d.rows.find(a=>a[0]==key),code=d.checks[key]??d.checks[key.split('/')[1]],state=r?.[2]===0?'Off':r&&r[1]===r[2]&&code>=200&&code<400?'Online':'Attention'
+if(state==='Online')online++;else if(state==='Off')off++;else bad++
+if((filter!='All'&&state!=filter)||!(name+' '+key).toLowerCase().includes(query.value.toLowerCase()))return ''
+let href=!url?'':Number(url)?'http://127.0.0.1:'+url:'https://'+url+'.yashbhangale.com'
+return `<a class="card" ${href?'href="'+href+'"':'style="cursor:default"'}><span class="icon" style="color:${colors[i]}">${icon}</span><div><b>${name}</b><small><em class="${state=='Online'?'':state=='Off'?'off':'bad'}">● ${state}</em> · ${r?r[1]+'/'+r[2]:'missing'} ${code?'· HTTP '+code:''}</small></div>${href?'↗':''}</a>`}).join('')
+return cards?`<h2>${group}</h2><div class="grid">${cards}</div>`:''}).join('')||'No matching services'
+summary.textContent=online+' online · '+bad+' need attention · '+off+' off · '+d.pods+' pods · '+d.restarts+' cumulative restarts · '+Math.floor(d.uptime/86400)+'d '+Math.floor(d.uptime/3600%24)+'h uptime'
+work.innerHTML='<tr><th>Workload</th><th>Ready</th><th>Namespace CPU / RAM</th></tr>'+d.rows.map(([n,r,t])=>{let u=d.usage[n.split('/')[0]];return `<tr><td>${n}</td><td>${r}/${t}</td><td>${u?u[0]+'m / '+u[1]+' MiB':'—'}</td></tr>`}).join('')
+for(const id of ['phases','claims'])document.getElementById(id).innerHTML=Object.entries(d[id]).map(([n,v])=>'<tr><td>'+n+'</td><td>'+[v].flat().join(' · ')+'</td></tr>').join('')
+svc.innerHTML=Object.entries(d.services).map(([n,p])=>'<tr><td>'+n+'</td><td>'+p.join(', ')+'</td></tr>').join('')
+}
+filters.onclick=e=>{if(e.target.tagName!='BUTTON')return;filter=e.target.textContent;for(let b of filters.children)b.classList.toggle('active',b==e.target);render()}
+query.oninput=render
+document.querySelector('a[href="#admin"]').onclick=()=>admin.open=true
+async function refresh(){try{data=await (await fetch('/data')).json();if(Date.now()/1000-data.time>60)throw Error();render();live.textContent='● Updated '+new Date(data.time*1000).toLocaleTimeString();live.className=''}catch{live.className='bad';live.textContent='Stale or unavailable · reload to retry'}}
+refresh();setInterval(refresh,15000)
+</script></html>

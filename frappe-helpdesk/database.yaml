@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mariadb
+  namespace: frappe-helpdesk
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mariadb
+  template:
+    metadata:
+      labels:
+        app: mariadb
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: mariadb
+        image: mariadb:11.8
+        args:
+        - --character-set-server=utf8mb4
+        - --collation-server=utf8mb4_unicode_ci
+        - --skip-character-set-client-handshake
+        - --innodb-snapshot-isolation=OFF
+        - --innodb-buffer-pool-size=128M
+        - --max-connections=80
+        env:
+        - name: MARIADB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frappe-credentials
+              key: DB_ROOT_PASSWORD
+        ports:
+        - containerPort: 3306
+        resources:
+          requests:
+            cpu: 25m
+            memory: 192Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1000m
+            memory: 512Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mysql
+        startupProbe:
+          exec:
+            command:
+            - healthcheck.sh
+            - --connect
+            - --innodb_initialized
+          periodSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          exec:
+            command:
+            - healthcheck.sh
+            - --connect
+            - --innodb_initialized
+          periodSeconds: 10
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: database
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mariadb
+  namespace: frappe-helpdesk
+spec:
+  selector:
+    app: mariadb
+  ports:
+  - name: mysql
+    port: 3306
+    targetPort: 3306

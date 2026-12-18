@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: practice-cka
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: exam, namespace: practice-cka}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 256Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: exam, namespace: practice-cka}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: exam}}
+  template:
+    metadata: {labels: {app: exam}}
+    spec:
+      terminationGracePeriodSeconds: 5
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: exam
+        image: docker.io/library/cka-exam:4
+        imagePullPolicy: Never
+        resources:
+          requests: {cpu: 30m, memory: 64Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        readinessProbe:
+          periodSeconds: 2
+          httpGet: {path: /health, port: 8080}
+        volumeMounts:
+        - {name: keys, mountPath: /keys, readOnly: true}
+        - {name: state, mountPath: /state}
+      volumes:
+      - name: keys
+        secret: {secretName: lab, defaultMode: 288}
+      - name: state
+        persistentVolumeClaim: {claimName: exam}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: exam, namespace: practice-cka}
+spec:
+  selector: {app: exam}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: exam, namespace: practice-cka}
+spec:
+  podSelector: {matchLabels: {app: exam}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from:
+    - podSelector: {matchLabels: {app: cka-tunnel}}
+    ports: [{port: 8080}]
+  egress:
+  - to:
+    - ipBlock: {cidr: 10.42.0.1/32}
+    ports: [{port: 2228}]
+  - to:
+    - ipBlock: {cidr: 172.17.0.2/32}
+    ports: [{port: 2222}]

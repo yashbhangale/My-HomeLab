@@ -1,0 +1,124 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: frappe-helpdesk
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: cache
+        image: redis:7.4.2-alpine3.21
+        command:
+        - redis-server
+        - --port
+        - '6379'
+        - --maxmemory
+        - 96mb
+        - --maxmemory-policy
+        - allkeys-lru
+        - --save
+        - ''
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 500m
+            memory: 192Mi
+            ephemeral-storage: 512Mi
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - -p
+            - '6379'
+            - ping
+        ports:
+        - containerPort: 6379
+      - name: queue
+        image: redis:7.4.2-alpine3.21
+        command:
+        - redis-server
+        - --port
+        - '6380'
+        - --maxmemory
+        - 96mb
+        - --maxmemory-policy
+        - noeviction
+        - --appendonly
+        - 'yes'
+        - --appendfsync
+        - everysec
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 500m
+            memory: 192Mi
+            ephemeral-storage: 512Mi
+        readinessProbe:
+          exec:
+            command:
+            - redis-cli
+            - -p
+            - '6380'
+            - ping
+        ports:
+        - containerPort: 6380
+        volumeMounts:
+        - name: queue
+          mountPath: /data
+      volumes:
+      - name: queue
+        persistentVolumeClaim:
+          claimName: queue
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: frappe-helpdesk
+spec:
+  selector:
+    app: redis
+  ports:
+  - name: cache
+    port: 6379
+    targetPort: 6379
+  - name: queue
+    port: 6380
+    targetPort: 6380

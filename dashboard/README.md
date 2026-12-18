@@ -1,5 +1,9 @@
 # Homelab dashboard
 
+[Open Homelab](https://homelab.yashbhangale.com) · [Private administration and operations](../console/README.md)
+
+The following describes the legacy launcher and its original monitoring stack. Prometheus and Grafana were absent on 2026-12-18.
+
 - **Homepage:** https://dashboard.yashbhangale.com
 - **Gatus uptime history:** https://status.yashbhangale.com
 - **Login:** `/home/yash/.local/share/homelab-dashboard/login.txt` (owner-only, outside Git).

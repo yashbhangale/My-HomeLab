@@ -1,0 +1,10 @@
+# Independent Git checkout
+/lifeos/
+# Local runtime files
+__pycache__/
+*.pyc
+.env
+.env.local
+login.txt
+*.key
+*.pem

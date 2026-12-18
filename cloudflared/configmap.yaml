@@ -40,8 +40,7 @@ data:
 
       - hostname: chat.yashbhangale.site
         service: http://rocketchat.rocketchat.svc.cluster.local:3000
-      # Kasm serves HTTPS with a self-signed cert, so use https origin
-      # and skip TLS verification on the internal hop.
+      # Kasm's main interface uses its self-signed HTTPS service on port 443.
       - hostname: kasm.yashbhangale.site
         service: https://kasm.kasm.svc.cluster.local:443
         originRequest:

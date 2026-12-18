@@ -1,10 +1,22 @@
 # Homelab Documentation
 
+[Open Homelab](https://homelab.yashbhangale.com) · [Private administration and operations](console/README.md)
+
 A self-hosted homelab running on K3s, exposed to the internet through a
 Cloudflare Tunnel, with secure admin access over Tailscale.
 
-Everything you need to understand, operate, and extend this homelab is in this
-single document.
+## Current service guide
+
+The [console](console/README.md) shows live K3s workloads and host metrics. Use its Admin section for Headlamp and Jenkins. Ask Codex works directly over Tailscale. The [status page](https://status.yashbhangale.com) keeps uptime history.
+
+| Area | Documentation |
+| --- | --- |
+| Applications | [Frappe Helpdesk](frappe-helpdesk/README.md) · [Obsidian](obsidian/README.md) |
+| Practice environments | [CKA](practice-cka/README.md) · [Terraform](practice-terraform/README.md) |
+| Operations | [Console and MCP](console/README.md) · [Legacy dashboard](dashboard/README.md) · [Monitoring manifests](monitoring/README.md) |
+| Retired services | [Kasm recovery](kasm/RECOVERY.md) |
+
+The reference below includes historical routes and deployment examples. On 2026-12-18, Argo CD, Grafana and Prometheus were absent from the cluster. Check live state before applying manifests. Keep credentials, local backups and the private Obsidian vault outside Git.
 
 ---
 
@@ -92,6 +104,10 @@ single document.
 | 8 | Filebrowser | https://files.yashbhangale.site | 80 | filebrowser | 1Gi config + shared media (RW) | Web file manager for `/srv/media` |
 | 9 | ArgoCD | https://argocd.yashbhangale.site | 80 | argocd | n/a (Helm) | GitOps continuous delivery |
 | 10 | pyLoad | https://downloader.yashbhangale.site | 8000 | pyload | 2Gi config + shared media (RW) | Download manager; downloads land in `/srv/media` |
+
+Frappe Helpdesk is deployed at https://frappe.yashbhangale.site/helpdesk in namespace
+`frappe-helpdesk`, using a dedicated Cloudflare tunnel and persistent data on `/home`.
+See [deployment and operation instructions](frappe-helpdesk/README.md).
 
 **Paperless note:** K8s auto-injects a `PAPERLESS_PORT=tcp://<ip>:8000` service
 env var that collides with paperless-ngx's own bind-port variable. Fixed by

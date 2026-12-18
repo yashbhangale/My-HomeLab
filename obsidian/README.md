@@ -1,5 +1,9 @@
 # Obsidian browser workspace
 
+[Open Homelab](https://homelab.yashbhangale.com) · [Private administration and operations](../console/README.md)
+
+The active private vault is /home/yash/vault/content. Start at 00 System/Home.md and open Homelab operations. The legacy browser deployment is scaled to zero as of 2026-12-18.
+
 URL: https://obsidian.yashbhangale.site
 
 Runs the actual LinuxServer Obsidian desktop through its browser streaming client.

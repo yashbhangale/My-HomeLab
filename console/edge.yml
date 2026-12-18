@@ -1,0 +1,6 @@
+tunnel: 06435f66-edce-4699-aaa5-647551e8a360
+credentials-file: /home/yash/.cloudflared/06435f66-edce-4699-aaa5-647551e8a360.json
+ingress:
+  - hostname: homelab.yashbhangale.com
+    service: http://127.0.0.1:18440
+  - service: http_status:404

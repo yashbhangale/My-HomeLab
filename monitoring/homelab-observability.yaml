@@ -1,0 +1,462 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homelab-community-dashboards
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  node-exporter-full.json.url: https://raw.githubusercontent.com/rfmoz/grafana-dashboards/master/prometheus/node-exporter-full.json
+  kubernetes-global-view.json.url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/master/dashboards/k8s-views-global.json
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homelab-command-center-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  homelab-command-center.json: |-
+    {
+      "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"}, "enable": true, "hide": true, "iconColor": "rgba(255, 96, 96, 1)", "name": "Alerts & annotations", "type": "dashboard"}]},
+      "description": "A high-signal command center for the boii K3s homelab: host pressure, storage, workloads, network and active alerts.",
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 1,
+      "id": null,
+      "links": [
+        {"asDropdown": true, "icon": "external link", "includeVars": true, "keepTime": true, "tags": ["kubernetes-mixin"], "targetBlank": false, "title": "Kubernetes deep dives", "type": "dashboards"},
+        {"asDropdown": true, "icon": "external link", "includeVars": true, "keepTime": true, "tags": ["node-exporter"], "targetBlank": false, "title": "Linux deep dives", "type": "dashboards"}
+      ],
+      "liveNow": true,
+      "panels": [
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Prometheus can currently scrape the Linux node exporter.",
+          "fieldConfig": {"defaults": {"color": {"fixedColor": "green", "mode": "fixed"}, "mappings": [{"options": {"0": {"color": "red", "text": "OFFLINE"}, "1": {"color": "green", "text": "ONLINE"}}, "type": "value"}], "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+          "id": 1,
+          "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "center", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value_and_name", "wideLayout": true},
+          "targets": [{"expr": "max(up{job=~\".*node-exporter.*\"})", "legendFormat": "Server", "refId": "A"}],
+          "title": "BOII SERVER",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Current Linux CPU utilization across all cores.",
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 70}, {"color": "red", "value": 90}]}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
+          "id": 2,
+          "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+          "targets": [{"expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)", "legendFormat": "CPU", "refId": "A"}],
+          "title": "CPU PRESSURE",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "RAM in active use, excluding reclaimable cache.",
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 75}, {"color": "red", "value": 90}]}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
+          "id": 3,
+          "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+          "targets": [{"expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "Memory", "refId": "A"}],
+          "title": "MEMORY PRESSURE",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Root filesystem utilization. This is the most urgent capacity signal for the server.",
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 75}, {"color": "orange", "value": 85}, {"color": "red", "value": 92}]}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+          "id": 4,
+          "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+          "targets": [{"expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"})", "legendFormat": "Root disk", "refId": "A"}],
+          "title": "ROOT STORAGE",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Real usage of Kasm's persistent /opt volume.",
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 70}, {"color": "orange", "value": 85}, {"color": "red", "value": 92}]}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+          "id": 5,
+          "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto", "wideLayout": true},
+          "targets": [{"expr": "100 * kubelet_volume_stats_used_bytes{namespace=\"kasm\",persistentvolumeclaim=\"kasm-opt\"} / kubelet_volume_stats_capacity_bytes{namespace=\"kasm\",persistentvolumeclaim=\"kasm-opt\"}", "legendFormat": "Kasm /opt", "refId": "A"}],
+          "title": "KASM STORAGE",
+          "type": "stat"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "description": "Alerts currently firing in Prometheus.",
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 3}]}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
+          "id": 6,
+          "options": {"colorMode": "background", "graphMode": "none", "justifyMode": "center", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "value_and_name", "wideLayout": true},
+          "targets": [{"expr": "sum(ALERTS{alertstate=\"firing\"}) OR on() vector(0)", "legendFormat": "Firing", "refId": "A"}],
+          "title": "ACTIVE ALERTS",
+          "type": "stat"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 4},
+          "id": 100,
+          "panels": [],
+          "title": "Host pulse",
+          "type": "row"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 18, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "min": 0, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+          "id": 7,
+          "options": {"legend": {"calcs": ["lastNotNull", "mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+          "targets": [
+            {"expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval])) * 100)", "legendFormat": "CPU", "refId": "A"},
+            {"expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "Memory", "refId": "B"},
+            {"expr": "100 * node_memory_SwapCached_bytes / clamp_min(node_memory_SwapTotal_bytes, 1)", "legendFormat": "Swap cache", "refId": "C"}
+          ],
+          "title": "CPU & memory pressure",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": true, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 20, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "unit": "Bps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+          "id": 8,
+          "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+          "targets": [
+            {"expr": "sum(rate(node_network_receive_bytes_total{device!~\"lo|veth.*|cni.*|flannel.*\"}[$__rate_interval]))", "legendFormat": "Download", "refId": "A"},
+            {"expr": "-sum(rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|cni.*|flannel.*\"}[$__rate_interval]))", "legendFormat": "Upload", "refId": "B"}
+          ],
+          "title": "Network flow",
+          "type": "timeseries"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 13},
+          "id": 101,
+          "panels": [],
+          "title": "Capacity & storage",
+          "type": "row"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 75}, {"color": "orange", "value": 85}, {"color": "red", "value": 92}]}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 14},
+          "id": 9,
+          "options": {"displayMode": "lcd", "maxVizHeight": 300, "minVizHeight": 16, "minVizWidth": 8, "namePlacement": "auto", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showUnfilled": true, "sizing": "auto", "valueMode": "color"},
+          "targets": [{"expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs|fuse.*\",mountpoint!~\"/var/lib/kubelet/pods.*\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs|fuse.*\",mountpoint!~\"/var/lib/kubelet/pods.*\"})", "legendFormat": "{{mountpoint}}", "refId": "A"}],
+          "title": "Linux filesystem utilization",
+          "type": "bargauge"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 1, "max": 100, "min": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 70}, {"color": "orange", "value": 85}, {"color": "red", "value": 92}]}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 14},
+          "id": 10,
+          "options": {"displayMode": "gradient", "maxVizHeight": 300, "minVizHeight": 16, "minVizWidth": 8, "namePlacement": "auto", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showUnfilled": true, "sizing": "auto", "valueMode": "color"},
+          "targets": [{"expr": "100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes", "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}", "refId": "A"}],
+          "title": "Persistent volume utilization",
+          "type": "bargauge"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 16, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}, "thresholdsStyle": {"mode": "off"}}, "unit": "Bps"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 22},
+          "id": 11,
+          "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+          "targets": [
+            {"expr": "sum by (device) (rate(node_disk_read_bytes_total{device!~\"loop.*|ram.*\"}[$__rate_interval]))", "legendFormat": "{{device}} read", "refId": "A"},
+            {"expr": "sum by (device) (rate(node_disk_written_bytes_total{device!~\"loop.*|ram.*\"}[$__rate_interval]))", "legendFormat": "{{device}} write", "refId": "B"}
+          ],
+          "title": "Disk I/O throughput",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 18, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "none"}, "thresholdsStyle": {"mode": "off"}}, "unit": "percent"}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 22},
+          "id": 12,
+          "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+          "targets": [
+            {"expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"})", "legendFormat": "Root /", "refId": "A"},
+            {"expr": "100 * (1 - node_filesystem_avail_bytes{mountpoint=\"/home\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/home\",fstype!~\"tmpfs|overlay\"})", "legendFormat": "Home /home", "refId": "B"},
+            {"expr": "100 * kubelet_volume_stats_used_bytes{namespace=\"kasm\",persistentvolumeclaim=\"kasm-opt\"} / kubelet_volume_stats_capacity_bytes{namespace=\"kasm\",persistentvolumeclaim=\"kasm-opt\"}", "legendFormat": "Kasm /opt", "refId": "C"}
+          ],
+          "title": "Storage growth",
+          "type": "timeseries"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 30},
+          "id": 102,
+          "panels": [],
+          "title": "K3s workloads",
+          "type": "row"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 25, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}, "thresholdsStyle": {"mode": "off"}}, "unit": "cores"}, "overrides": []},
+          "gridPos": {"h": 9, "w": 12, "x": 0, "y": 31},
+          "id": 13,
+          "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+          "targets": [{"expr": "topk(10, sum by (namespace) (rate(container_cpu_usage_seconds_total{container!=\"\",image!=\"\"}[$__rate_interval])))", "legendFormat": "{{namespace}}", "refId": "A"}],
+          "title": "CPU by namespace — top 10",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "palette-classic"}, "custom": {"axisCenteredZero": false, "axisColorMode": "text", "axisLabel": "", "axisPlacement": "auto", "barAlignment": 0, "drawStyle": "line", "fillOpacity": 25, "gradientMode": "opacity", "hideFrom": {"legend": false, "tooltip": false, "viz": false}, "lineInterpolation": "smooth", "lineWidth": 2, "pointSize": 5, "scaleDistribution": {"type": "linear"}, "showPoints": "never", "spanNulls": false, "stacking": {"group": "A", "mode": "normal"}, "thresholdsStyle": {"mode": "off"}}, "unit": "bytes"}, "overrides": []},
+          "gridPos": {"h": 9, "w": 12, "x": 12, "y": 31},
+          "id": 14,
+          "options": {"legend": {"calcs": ["lastNotNull", "max"], "displayMode": "table", "placement": "right", "showLegend": true}, "tooltip": {"hideZeros": false, "mode": "multi", "sort": "desc"}},
+          "targets": [{"expr": "topk(10, sum by (namespace) (container_memory_working_set_bytes{container!=\"\",image!=\"\"}))", "legendFormat": "{{namespace}}", "refId": "A"}],
+          "title": "Memory by namespace — top 10",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "continuous-GrYlRd"}, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 1}, {"color": "red", "value": 4}]}}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 40},
+          "id": 15,
+          "options": {"displayMode": "gradient", "maxVizHeight": 300, "minVizHeight": 16, "minVizWidth": 8, "namePlacement": "auto", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showUnfilled": true, "sizing": "auto", "valueMode": "color"},
+          "targets": [{"expr": "topk(12, sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[24h])))", "legendFormat": "{{namespace}} / {{pod}}", "refId": "A"}],
+          "title": "Container restarts — last 24 hours",
+          "type": "bargauge"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 40},
+          "id": 16,
+          "options": {"displayMode": "lcd", "maxVizHeight": 300, "minVizHeight": 16, "minVizWidth": 8, "namePlacement": "auto", "orientation": "horizontal", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "showUnfilled": true, "sizing": "auto", "valueMode": "color"},
+          "targets": [{"expr": "min by (namespace, deployment) (kube_deployment_status_replicas_available / clamp_min(kube_deployment_spec_replicas, 1))", "legendFormat": "{{namespace}} / {{deployment}}", "refId": "A"}],
+          "title": "Deployment availability",
+          "type": "bargauge"
+        },
+        {
+          "collapsed": false,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 48},
+          "id": 103,
+          "panels": [],
+          "title": "What needs attention",
+          "type": "row"
+        },
+        {
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "custom": {"align": "auto", "cellOptions": {"type": "color-text"}, "inspect": false}, "mappings": [], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+          "gridPos": {"h": 9, "w": 24, "x": 0, "y": 49},
+          "id": 17,
+          "options": {"cellHeight": "sm", "footer": {"countRows": false, "fields": "", "reducer": ["sum"], "show": false}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "Value"}]},
+          "targets": [{"expr": "ALERTS{alertstate=\"firing\"}", "format": "table", "instant": true, "legendFormat": "{{alertname}}", "refId": "A"}],
+          "title": "Firing alerts — open Alerting for details and history",
+          "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "__name__": true, "alertstate": true}, "indexByName": {"severity": 0, "alertname": 1, "namespace": 2, "pod": 3, "persistentvolumeclaim": 4, "Value": 5}, "renameByName": {"Value": "Active", "alertname": "Alert", "namespace": "Namespace", "persistentvolumeclaim": "Volume", "pod": "Pod", "severity": "Severity"}}}],
+          "type": "table"
+        }
+      ],
+      "refresh": "30s",
+      "schemaVersion": 41,
+      "tags": ["homelab", "k3s", "linux", "storage", "command-center"],
+      "templating": {"list": []},
+      "time": {"from": "now-6h", "to": "now"},
+      "timepicker": {},
+      "timezone": "browser",
+      "title": "Homelab / Command Center",
+      "uid": "homelab-command-center",
+      "version": 1,
+      "weekStart": "monday"
+    }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-alerts
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: homelab-alerts
+    release: monitoring
+spec:
+  groups:
+    - name: homelab.host
+      rules:
+        - alert: HomelabRootFilesystemWarning
+          expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) > 85
+          for: 15m
+          labels:
+            severity: warning
+            category: storage
+          annotations:
+            summary: Root filesystem is above 85%
+            description: "Root storage on {{ $labels.instance }} is {{ $value | humanize }}% used. Clean container images or persistent data soon."
+            runbook: Check K3s image layers and the Kasm /opt persistent volume first.
+        - alert: HomelabRootFilesystemCritical
+          expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}) > 92
+          for: 10m
+          labels:
+            severity: critical
+            category: storage
+          annotations:
+            summary: Root filesystem is critically full
+            description: "Root storage on {{ $labels.instance }} is {{ $value | humanize }}% used. Workloads may fail when the disk fills."
+            runbook: Reclaim safe image/cache space and investigate fast-growing volumes immediately.
+        - alert: HomelabRootFilesystemPredictedFull
+          expr: predict_linear(node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}[6h], 4 * 3600) < 0
+          for: 30m
+          labels:
+            severity: warning
+            category: storage
+          annotations:
+            summary: Root filesystem may fill within four hours
+            description: Recent growth predicts that {{ $labels.instance }} root storage will run out within four hours.
+        - alert: HomelabMemoryPressure
+          expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 90
+          for: 20m
+          labels:
+            severity: warning
+            category: host
+          annotations:
+            summary: Sustained host memory pressure
+            description: "Available memory on {{ $labels.instance }} has remained below 10% for 20 minutes."
+        - alert: HomelabSwapPressure
+          expr: node_memory_SwapTotal_bytes > 0 and 100 * (1 - node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) > 70
+          for: 30m
+          labels:
+            severity: warning
+            category: host
+          annotations:
+            summary: Heavy swap utilization
+            description: "Swap on {{ $labels.instance }} is {{ $value | humanize }}% used, indicating sustained memory pressure."
+        - alert: HomelabNodeExporterDown
+          expr: up{job=~".*node-exporter.*"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            category: host
+          annotations:
+            summary: Linux host metrics are unavailable
+            description: Prometheus has been unable to scrape node exporter for five minutes.
+    - name: homelab.k3s
+      rules:
+        - alert: HomelabK3sNodeNotReady
+          expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 5m
+          labels:
+            severity: critical
+            category: k3s
+          annotations:
+            summary: K3s node is not Ready
+            description: "Node {{ $labels.node }} has not been Ready for five minutes."
+        - alert: HomelabDeploymentUnavailable
+          expr: kube_deployment_spec_replicas > 0 and kube_deployment_status_replicas_available < kube_deployment_spec_replicas
+          for: 15m
+          labels:
+            severity: warning
+            category: workload
+          annotations:
+            summary: Deployment has unavailable replicas
+            description: "{{ $labels.namespace }}/{{ $labels.deployment }} has fewer available replicas than desired for 15 minutes."
+        - alert: HomelabContainerRestarting
+          expr: increase(kube_pod_container_status_restarts_total[30m]) >= 3
+          for: 5m
+          labels:
+            severity: warning
+            category: workload
+          annotations:
+            summary: Container is repeatedly restarting
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }} restarted {{ $value | humanize }} times in 30 minutes."
+        - alert: HomelabPodStuckNotReady
+          expr: max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown"} == 1) > 0
+          for: 15m
+          labels:
+            severity: warning
+            category: workload
+          annotations:
+            summary: Pod is stuck outside Running state
+            description: "{{ $labels.namespace }}/{{ $labels.pod }} has been Pending or Unknown for 15 minutes."
+        - alert: HomelabCloudflaredUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="cloudflared",deployment="cloudflared"} < 1
+          for: 3m
+          labels:
+            severity: critical
+            category: ingress
+          annotations:
+            summary: Cloudflare tunnel is unavailable
+            description: The main cloudflared deployment has no available replica, so public services may be unreachable.
+        - alert: HomelabKasmUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="kasm",deployment="kasm"} < 1
+          for: 5m
+          labels:
+            severity: critical
+            category: application
+          annotations:
+            summary: Kasm is unavailable
+            description: Kasm has no available replica for five minutes.
+    - name: homelab.storage
+      rules:
+        - alert: HomelabPersistentVolumeWarning
+          expr: 100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 80
+          for: 20m
+          labels:
+            severity: warning
+            category: storage
+          annotations:
+            summary: Persistent volume is above 80%
+            description: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | humanize }}% used."
+        - alert: HomelabPersistentVolumeCritical
+          expr: 100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 92
+          for: 10m
+          labels:
+            severity: critical
+            category: storage
+          annotations:
+            summary: Persistent volume is critically full
+            description: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | humanize }}% used and may soon reject writes."
+        - alert: HomelabKasmStorageWarning
+          expr: 100 * kubelet_volume_stats_used_bytes{namespace="kasm",persistentvolumeclaim="kasm-opt"} / kubelet_volume_stats_capacity_bytes{namespace="kasm",persistentvolumeclaim="kasm-opt"} > 80
+          for: 10m
+          labels:
+            severity: warning
+            category: kasm
+          annotations:
+            summary: Kasm persistent storage is filling up
+            description: "Kasm /opt is {{ $value | humanize }}% used. Review workspace images, running sessions and cached layers."
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: homelab-gmail
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: homelab-gmail
+spec:
+  route:
+    receiver: gmail
+    groupBy:
+      - alertname
+      - namespace
+      - severity
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+    matchers:
+      - name: alertname
+        matchType: "!="
+        value: Watchdog
+  receivers:
+    - name: gmail
+      emailConfigs:
+        - to: yashbhangale9@gmail.com
+          from: yashbhangale9@gmail.com
+          hello: yashbhangale.site
+          smarthost: smtp.gmail.com:587
+          authUsername: yashbhangale9@gmail.com
+          authIdentity: yashbhangale9@gmail.com
+          authPassword:
+            name: alertmanager-gmail-smtp
+            key: app-password
+          requireTLS: true
+          sendResolved: true
+          headers:
+            - key: Subject
+              value: '[Homelab {{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'

@@ -1,0 +1,6 @@
+<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Homelab · Companion</title>
+<style>body{background:#0c151c;color:#edf5fd;font:17px/1.55 system-ui;max-width:680px;margin:10vh auto;padding:20px}textarea,button{font:inherit;border:0;padding:14px;border-radius:12px}textarea{background:#1b2935;color:white;width:95%}button{background:#7fe6bd;margin:14px 0;cursor:pointer}article{white-space:pre-wrap}small{color:#98b4c9}</style>
+<small>HOMELAB &nbsp; / &nbsp; PRIVATE</small><h1>Ask about your cluster</h1>
+<p>Each question sends the current service inventory and metrics to Codex through your local ChatGPT sign-in. Read-only. Leave out passwords and private notes.</p>
+<textarea id="q" rows="3">Which services use the most memory, and what needs attention?</textarea><button id="ask">Ask Codex ↗</button><article id="answer"></article>
+<script>ask.onclick=async()=>{ask.disabled=true;answer.textContent='Checking the latest snapshot…';try{answer.textContent=await (await fetch('/ask',{method:'POST',headers:{'Content-Type':'text/plain'},body:q.value})).text()}catch{answer.textContent='Connection lost'}finally{ask.disabled=false}}</script>

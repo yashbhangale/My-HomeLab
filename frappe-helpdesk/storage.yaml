@@ -1,0 +1,116 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: frappe-helpdesk-sites
+spec:
+  capacity:
+    storage: 5Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  local:
+    path: /home/yash/.local/share/frappe-helpdesk/sites
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - boii
+  claimRef:
+    namespace: frappe-helpdesk
+    name: sites
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sites
+  namespace: frappe-helpdesk
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: ''
+  volumeName: frappe-helpdesk-sites
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: frappe-helpdesk-database
+spec:
+  capacity:
+    storage: 8Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  local:
+    path: /home/yash/.local/share/frappe-helpdesk/database
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - boii
+  claimRef:
+    namespace: frappe-helpdesk
+    name: database
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: database
+  namespace: frappe-helpdesk
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: ''
+  volumeName: frappe-helpdesk-database
+  resources:
+    requests:
+      storage: 8Gi
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: frappe-helpdesk-queue
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+  - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  local:
+    path: /home/yash/.local/share/frappe-helpdesk/redis
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - boii
+  claimRef:
+    namespace: frappe-helpdesk
+    name: queue
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: queue
+  namespace: frappe-helpdesk
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: ''
+  volumeName: frappe-helpdesk-queue
+  resources:
+    requests:
+      storage: 1Gi

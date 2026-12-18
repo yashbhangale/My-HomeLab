@@ -1,0 +1,22 @@
+{
+  "name": "Oneture Technologies",
+  "legal_name": "Oneture Technologies Pvt. Ltd.",
+  "website": "https://oneture.com",
+  "contact_email": "hello@oneture.com",
+  "tagline": "Your \u2018Dreams\u2019, We Help \u2018Engineer\u2019 Them",
+  "services": [
+    "Product Development",
+    "Big Data",
+    "AI/ML & Automation",
+    "Generative AI"
+  ],
+  "sources": [
+    "https://oneture.com/",
+    "https://oneture.com/about-us",
+    "https://oneture.com/contact-us"
+  ],
+  "assets": {
+    "logo": "https://oneture.com/assets/logo/oneture_header-ab7d2cc66352390d666d9a80cf9f8e1f79b0a7d79f13da7abfded844d3f99205.png",
+    "favicon": "https://oneture.com/assets/favicon-74d18ce41f30eddee34493cd13795c77650b912ce7ff65a7748bdff760072bae.png"
+  }
+}

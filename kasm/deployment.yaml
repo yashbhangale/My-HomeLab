@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kasm
+  namespace: kasm
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kasm
+  template:
+    metadata:
+      labels:
+        app: kasm
+    spec:
+      terminationGracePeriodSeconds: 90
+      containers:
+        - name: kasm
+          image: lscr.io/linuxserver/kasm:latest
+          env:
+            - name: KASM_PORT
+              value: "443"
+            - name: TZ
+              value: Asia/Kolkata
+          ports:
+            - name: https
+              containerPort: 443
+              protocol: TCP
+            - name: setup
+              containerPort: 3000
+              protocol: TCP
+          securityContext:
+            privileged: true
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - >-
+                    rm -f /dev/dri/card* /dev/dri/renderD* /dev/nvidia*
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+              ephemeral-storage: "2Gi"
+            limits:
+              cpu: "3"
+              memory: "6Gi"
+              ephemeral-storage: "6Gi"
+          volumeMounts:
+            - name: kasm-opt
+              mountPath: /opt
+            - name: kasm-profiles
+              mountPath: /profiles
+      volumes:
+        - name: kasm-opt
+          persistentVolumeClaim:
+            claimName: kasm-opt
+        - name: kasm-profiles
+          persistentVolumeClaim:
+            claimName: kasm-profiles

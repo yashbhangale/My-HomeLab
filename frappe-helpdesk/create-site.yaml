@@ -1,0 +1,98 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: create-site
+  namespace: frappe-helpdesk
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: boii
+      initContainers:
+      - name: seed-sites
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        command:
+        - bash
+        - -ec
+        - cp -a /home/frappe/frappe-bench/sites/. /persistent-sites/; if [ ! -e /persistent-sites/assets
+          ]; then ln -s /home/frappe/frappe-bench/assets /persistent-sites/assets;
+          fi
+        securityContext: &id001
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        volumeMounts:
+        - name: sites
+          mountPath: /persistent-sites
+      - name: wait-for-database
+        image: redis:7.4.2-alpine3.21
+        command:
+        - sh
+        - -c
+        - until nc -z mariadb 3306 && redis-cli -h redis -p 6380 ping; do sleep 3;
+          done
+        resources:
+          requests:
+            cpu: 25m
+            memory: 64Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 500m
+            memory: 64Mi
+            ephemeral-storage: 512Mi
+        securityContext: *id001
+      containers:
+      - name: create-site
+        image: ghcr.io/frappe/helpdesk@sha256:1f2c2f4e2dad3f9e83f3ab699332a393ff50db5642616644e27c84107cd98975
+        command:
+        - bash
+        - /setup/create-site.sh
+        env:
+        - name: ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frappe-credentials
+              key: ADMIN_PASSWORD
+        - name: DB_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frappe-credentials
+              key: DB_ROOT_PASSWORD
+        resources:
+          requests:
+            cpu: 25m
+            memory: 256Mi
+            ephemeral-storage: 64Mi
+          limits:
+            cpu: 1500m
+            memory: 1536Mi
+            ephemeral-storage: 512Mi
+        securityContext: *id001
+        volumeMounts:
+        - name: sites
+          mountPath: /home/frappe/frappe-bench/sites
+        - name: setup
+          mountPath: /setup
+          readOnly: true
+      volumes:
+      - name: sites
+        persistentVolumeClaim:
+          claimName: sites
+      - name: setup
+        configMap:
+          name: frappe-setup
